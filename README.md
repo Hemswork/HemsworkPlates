@@ -62,6 +62,19 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 - **Update notice**: if someone in your group, arena team, battleground or guild has a newer version, you get a chat message with the download link.
 - Compatible with WeakAuras auras that use `WeakAuras.GetUnitNameplate`.
 
+**Extras (optional, all off by default)**
+- **Important casts**: CC, big heals and big hits get their own color, a glow and a bigger icon (editable list).
+- **Who they target**: under each enemy, the name of their target in class color, or "You" in red.
+- **Target and focus arrows** above the plate, with their own colors.
+- **Buffs to purge**: the enemy's magic buffs as blue-bordered icons.
+- **Execute alert**: the bar changes color below the health % you choose.
+- **Out of combat** icon (Sap) on enemy players.
+- **Fade far away plates** (more than ~28 yards).
+- **Bigger important totems** (Grounding, Tremor, Earthbind, Mana Tide, Cleansing).
+- **Hide or fade NPCs** from a list (trap snakes, spirit wolves, ghouls...).
+- **Spec next to the arena number** ("1 Holy"), using Gladius.
+- **Debuff border colored by type** and **hide max level**.
+
 ### Limits (no Awesome WotLK)
 
 - Castbars and important debuffs work for units the game exposes: **arena opponents**, party, target, focus and mouseover. Other plates show health, name, level and colors.
@@ -92,6 +105,7 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 
 - Arena GCD tracking based on **NameplateArenaGCDs** by Fruitdealer1337, itself based on **ArenaGCDs** by Oscarforge.
 - Original nameplate measurements taken from **RefinedBlizzPlates** by Khal.
+- Ideas for the extras inspired by **BetterBlizzPlates** by Bodify.
 
 ---
 
@@ -153,6 +167,19 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 - **Aviso de actualización**: si alguien de tu grupo, equipo de arena, campo de batalla o hermandad tiene una versión más nueva, te sale un mensaje en el chat con el enlace de descarga.
 - Compatible con auras de WeakAuras que usan `WeakAuras.GetUnitNameplate`.
 
+**Extras (opcionales, todos apagados de inicio)**
+- **Casts importantes**: CC, curas grandes y golpes fuertes con su propio color, un brillo y el icono más grande (lista editable).
+- **A quién apunta**: debajo de cada rival, el nombre de su objetivo con su color de clase, o "A ti" en rojo.
+- **Flechas sobre tu target y tu focus**, cada una con su color.
+- **Buffs para purgar**: los buffs mágicos del rival como iconos con borde azul.
+- **Aviso de ejecución**: la barra cambia de color por debajo del % de vida que elijas.
+- Icono de **fuera de combate** (Sap) en los jugadores rivales.
+- **Atenuar a los que están lejos** (a más de unos 28 metros).
+- **Tótems importantes más grandes** (Grounding, Tremor, Earthbind, Mana Tide, Cleansing).
+- **Ocultar o atenuar PNJs** de una lista (serpientes de trampa, lobos espirituales, necrófagos...).
+- **Spec junto al número de arena** ("1 Holy"), con Gladius.
+- **Borde del debuff con el color de su tipo** y **ocultar el nivel máximo**.
+
 ### Límites (sin Awesome WotLK)
 
 - El castbar y los debuffs importantes funcionan con las unidades que el juego expone: **rivales de arena**, grupo, target, focus y mouseover. El resto de placas muestran vida, nombre, nivel y colores.
@@ -183,3 +210,4 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 
 - GCD de arena basado en **NameplateArenaGCDs** de Fruitdealer1337, que a su vez se basa en **ArenaGCDs** de Oscarforge.
 - Medidas de la placa original tomadas de **RefinedBlizzPlates** de Khal.
+- Ideas de los extras inspiradas en **BetterBlizzPlates** de Bodify.

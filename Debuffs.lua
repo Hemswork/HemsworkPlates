@@ -412,7 +412,7 @@ local function Best(unit, cfg)
 			end
 		end
 	end
-	return bIcon, bDur, bExp
+	return bIcon, bDur, bExp, bCi
 end
 
 ---------------------------- CIRCULO DE COOLDOWN ---------------------------
@@ -561,9 +561,29 @@ function SP.LayoutDebuff(sp, px, fs)
 	if cfg.debuffTimer then f.text:Show() else f.text:Hide() end
 	SP.PlaceSideIcon(f, sp, cfg.debuffPos == "left" and "left" or "right", fs, px, nil, cfg.debuffX, cfg.debuffY)
 	f.lw, f.lh, f.lastP, f.lastS = 0, 0, -1, nil
+	f.typeCi = false -- el estilo del borde cambio: que se vuelva a pintar
 end
 
 -- mira las auras de la unidad (solo con UNIT_AURA o en el repaso)
+-- borde del icono con el color de su categoria (o el normal si no hay)
+local CAT_COLOR = {
+	immunities = { 1, 0.82, 0 }, cc = { 0.7, 0.3, 1 }, silence = { 0.3, 0.6, 1 }, roots = { 0.65, 0.45, 0.2 },
+	disarms = { 0.75, 0.75, 0.75 }, defensives = { 0.2, 0.9, 0.3 }, offensives = { 1, 0.25, 0.25 }, others = { 1, 1, 1 },
+}
+local function TypeBorder(f, ci)
+	local c = ci and CAT_COLOR[CAT_ORDER[ci]]
+	if f.typeCi == (c and ci or nil) then return end
+	f.typeCi = c and ci or nil
+	if f.silver and f.silverOn then
+		local t = c or SP.cfg.iconBorderTint
+		f.silver:SetVertexColor(t[1], t[2], t[3], 1)
+	elseif c then
+		f.edge:SetTexture(c[1], c[2], c[3], 1)
+	else
+		f.edge:SetTexture(0, 0, 0, 1)
+	end
+end
+
 function SP.UpdateDebuff(sp, unit, friendly)
 	local f, cfg = sp.debuff, SP.cfg
 	if not f then return end
@@ -572,12 +592,13 @@ function SP.UpdateDebuff(sp, unit, friendly)
 		f:Hide()
 		return
 	end
-	local icon, dur, exp = Best(unit, cfg)
+	local icon, dur, exp, ci = Best(unit, cfg)
 	if not icon then f:Hide() return end
 	if f.exp ~= exp or f.dur ~= dur or f.tex ~= icon then
 		f.exp, f.dur, f.tex = exp, dur, icon
 		f.icon:SetTexture(icon)
 		f.lastP, f.lastS = -1, nil
 	end
+	TypeBorder(f, cfg.debuffTypeBorder and ci)
 	f:Show()
 end

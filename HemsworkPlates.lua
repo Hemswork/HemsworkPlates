@@ -57,6 +57,19 @@ local defaults = {
 	shadow = true, shadowSize = 4, shadowAlpha = 0.6,
 	healthTrail = true,
 	castSpark = true,
+	-- extras (ideas de BetterBlizzPlates, hechas a nuestra manera)
+	castEmph = false, castEmphColor = { 1, 0.25, 0.65 }, castEmphIcon = true, castEmphList = "",
+	targetText = false, targetTextSize = 9,
+	targetMark = false, focusMark = false, markSize = 18,
+	targetMarkColor = { 1, 0.85, 0.1 }, focusMarkColor = { 0.3, 0.7, 1 },
+	purgeBuffs = false, purgeSize = 16, purgeMax = 3,
+	execute = false, executePct = 20, executeColor = { 1, 0.5, 0 },
+	combatIcon = false,
+	rangeFade = false, rangeAlpha = 0.4,
+	totemImportant = false, totemImportantScale = 1.4,
+	npcFilter = false, npcFilterMode = "fade", npcFadeAlpha = 0.3,
+	npcFilterList = "Venomous Snake, Viper, Spirit Wolf, Army of the Dead Ghoul, Treant",
+	arenaSpec = false, debuffTypeBorder = false, hideMaxLevel = false,
 	healthFormat = 1, healthHideMax = true,
 	-- arenaIDPos: "left" a la izquierda de la barra o "name" en vez del nombre
 	arenaIDs = true, partyIDs = true, arenaIDPos = "left",
@@ -138,6 +151,7 @@ function SP.Reset()
 end
 
 local active, built = {}, {}
+SP.active = active -- placas visibles (las repasa el modulo Extras)
 local dirty = {} -- placas por actualizar, se vacia una vez por frame
 local guidPlate = {} -- GUID -> placa (registro de combate)
 local hider = CreateFrame("Frame")
@@ -159,6 +173,9 @@ local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Class
 local ROLE_ICONS  = "Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES" -- cruz verde de sanador
 -- sombra 32x32: esquinas = cuartos de la imagen, lados = la fila/columna del medio
 local SHADOW      = "Interface\\AddOns\\" .. addonName .. "\\Media\\shadow.tga"
+-- barra del estilo de WotLK Classic: el centro y los extremos redondeados, con el mismo brillo
+local CLASSIC_BAR = "Interface\\AddOns\\" .. addonName .. "\\Media\\classic_bar.tga"
+local CLASSIC_CAP = "Interface\\AddOns\\" .. addonName .. "\\Media\\classic_cap.tga"
 
 -- medidas por defecto por si no se pudo medir la placa nativa
 -- x/y/w/h hueco de la barra, lx/ly centro del nivel,
@@ -521,13 +538,85 @@ end
 
 local function ColorPill(p, r, g, b, a)
 	p.m:SetVertexColor(r, g, b, a or 1)
+	if p.caps then
+		for _, t in ipairs(p.caps) do t:SetVertexColor(r, g, b, a or 1) end
+	end
+end
+SP.ColorPill = ColorPill
+
+-- Esquinas redondeadas. En 3.3.5 no hay mascaras, asi que la barra se parte en
+-- tres: un extremo a cada lado (sacados de classic_cap, un rectangulo con las
+-- esquinas redondas) y el centro con classic_bar. Las dos texturas tienen el
+-- mismo brillo, asi que no se nota el corte. El extremo derecho solo asoma
+-- cuando el relleno llega al final: queda recortado igual que con mascara.
+-- rr = radio (nil = barra cuadrada de siempre), rw = ancho de la barra entera
+local CAP_U = 0.45 -- lo que ocupa cada extremo dentro de classic_cap
+local function RoundPill(p, rr, rw)
+	p.rr, p.rw = rr, rw
+	if rr and not p.caps then
+		local r, g, b, a = p.m:GetVertexColor()
+		p.caps = {}
+		for i = 1, 2 do
+			local t = p.f:CreateTexture(nil, "ARTWORK")
+			t:SetTexture(CLASSIC_CAP)
+			t:SetVertexColor(r, g, b, a)
+			p.caps[i] = t
+		end
+	end
+	if rr then
+		p.m:SetTexture(CLASSIC_BAR)
+	elseif p.caps then
+		for _, t in ipairs(p.caps) do t:Hide() end
+		p.m:ClearAllPoints()
+		p.m:SetAllPoints(p.f)
+		p.m:Show()
+	end
+end
+
+local function PillPiece(p, t, x, width, u1, u2)
+	if width <= 0.01 then t:Hide() return end
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", p.f, "TOPLEFT", x, 0)
+	t:SetPoint("BOTTOMLEFT", p.f, "BOTTOMLEFT", x, 0)
+	t:SetWidth(width)
+	if u1 then t:SetTexCoord(u1, u2, 0, 1) end
+	t:Show()
+end
+
+-- fw = lo que mide el relleno ahora mismo
+local function ShapeRound(p, fw)
+	local r, w = p.rr, p.rw
+	local lw, rs = math.min(fw, r), math.max(fw - (w - r), 0)
+	PillPiece(p, p.caps[1], 0, lw, 0, CAP_U * lw / r)
+	PillPiece(p, p.m, r, math.min(fw, w - r) - r)
+	PillPiece(p, p.caps[2], w - r, rs, 1 - CAP_U, 1 - CAP_U + CAP_U * rs / r)
 end
 
 local function SetFill(p, w, pct)
 	if not pct or pct ~= pct or pct <= 0 then p.f:Hide() return end
 	if pct > 1 then pct = 1 end
+	p.pct = pct
 	p.f:SetWidth(w * pct)
+	if p.rr then ShapeRound(p, w * pct) end
 	p.f:Show()
+end
+
+-- el hueco del nivel solo se abre si hay algo dentro
+local function SyncLevelBadge(sp)
+	local t = sp.level:GetText()
+	local on = sp.nameLeft and sp.level:IsShown() and ((t and t ~= "") or sp.boss:IsShown())
+	Toggle(sp.lvbg, on)
+	-- en el estilo de WotLK Classic el borde envuelve tambien el nivel, que va
+	-- sobre el mismo negro del borde a la derecha de la barra
+	local o, b = sp.outline, sp.olB
+	if sp.nameLeft and o.rr and b then
+		local ext = on and sp.olExt or 0
+		o.f:ClearAllPoints()
+		o.f:SetPoint("TOPLEFT", sp, "TOPLEFT", -b, b)
+		o.f:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", b + ext, -b)
+		o.rw = sp.fw + 2 * b + ext
+		ShapeRound(o, o.rw)
+	end
 end
 
 -- trozos de la sombra: 4 esquinas y luego arriba, abajo, izq, der
@@ -657,8 +746,11 @@ local function Restyle(plate)
 	-- "old" es la placa de siempre con el marco dorado; el castbar y lo demas
 	-- va igual que en "classic"
 	-- perfiles viejos con Cuadrada/Redonda pasan a Clasico
-	if cfg.shape ~= "old" and cfg.shape ~= "classic" then cfg.shape = "classic" end
+	if cfg.shape ~= "old" and cfg.shape ~= "classic" and cfg.shape ~= "modern" then cfg.shape = "classic" end
 	local old = cfg.shape == "old"
+	-- "modern" = la placa por defecto de WotLK Classic: barra con los lados
+	-- redondeados, borde grueso que tambien envuelve el nivel
+	sp.nameLeft = cfg.shape == "modern"
 	local fs, outline = cfg.fontSize, cfg.fontOutline
 
 	sp:SetScale(cfg.scale * (sp.scaleMul or 1))
@@ -705,6 +797,26 @@ local function Restyle(plate)
 
 	local one = SnapSize(1, px)
 	local oldGap = 0
+	-- lados bien redondeados como la barra de WotLK Classic (radio = 45% de la altura)
+	local round = (not old and sp.nameLeft) and SnapSize(math.max(h * 0.45, 2), px) or nil
+	-- en este estilo el borde es de 4px, para que se note como en Classic
+	local ob = round and 4 * one or one
+	sp.olB = ob
+	RoundPill(sp.outline, round and round + ob, w + 2 * ob)
+	for _, pp in ipairs({ sp.bgp, sp.fillp, sp.trail }) do RoundPill(pp, round, w) end
+	if not round then
+		-- al volver a la barra cuadrada, el fondo y el contorno son lisos otra vez
+		sp.bgp.m:SetTexture(FLAT)
+		sp.outline.m:SetTexture(FLAT)
+	end
+	if round then
+		ShapeRound(sp.outline, w + 2 * ob)
+		ShapeRound(sp.bgp, w)
+		-- el relleno se recoloca con el ancho nuevo
+		for _, pp in ipairs({ sp.fillp, sp.trail }) do
+			if pp.pct and pp.f:IsShown() then SetFill(pp, w, pp.pct) end
+		end
+	end
 	if old then
 		-- marco dorado original (Nameplate-Border 128x32) con las medidas de la placa
 		-- nativa: barra de 102.91x8.99 en x=3.97 y=4, nivel a 9.15 del final.
@@ -731,17 +843,32 @@ local function Restyle(plate)
 		-- vida con borde negro de 1px, como en WotLK Classic
 		sp.border:Hide()
 		sp.outline.f:ClearAllPoints()
-		sp.outline.f:SetPoint("TOPLEFT", sp, "TOPLEFT", -one, one)
-		sp.outline.f:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", one, -one)
+		sp.outline.f:SetPoint("TOPLEFT", sp, "TOPLEFT", -ob, ob)
+		sp.outline.f:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", ob, -ob)
 		ColorPill(sp.outline, 0, 0, 0, 1)
 		sp.outline.f:Show()
 
 		sp.name:ClearAllPoints()
-		sp.name:SetPoint("BOTTOM", sp, "TOP", Snap(cfg.nameX, px), one + Snap(2 + cfg.nameY, px))
+		-- centrado sobre la barra (en el estilo de WotLK Classic, por encima de su borde grueso)
+		sp.name:SetPoint("BOTTOM", sp, "TOP", Snap(cfg.nameX, px), ob + Snap(2 + cfg.nameY, px))
 		sp.name:SetJustifyH("CENTER")
 		sp.name:SetWidth(cfg.nameWidth + 6)
 		sp.level:ClearAllPoints()
-		sp.level:SetPoint("LEFT", sp, "RIGHT", one + Snap(4, px), 0)
+		if sp.nameLeft then
+			-- el nivel va dentro del borde, a la derecha de la barra, con la letra
+			-- algo mas pequena (WotLK Classic). SyncLevelBadge estira el borde
+			local lfs = (cfg.levelFontSize or fs) * 0.85
+			SetFontSafe(sp.level, cfg.font, lfs, outline)
+			local bw = SnapSize(lfs * 1.4 + 2, px)
+			sp.olExt = bw
+			sp.lvbg:SetWidth(bw)
+			sp.lvbg:SetHeight(h)
+			sp.lvbg:ClearAllPoints()
+			sp.lvbg:SetPoint("LEFT", sp, "RIGHT", 0, 0)
+			sp.level:SetPoint("CENTER", sp.lvbg, "CENTER", one, 0)
+		else
+			sp.level:SetPoint("LEFT", sp, "RIGHT", one + Snap(4, px), 0)
+		end
 	end
 
 	-- cast con el marco plateado de Blizzard (el del target) a su proporcion
@@ -807,12 +934,13 @@ local function Restyle(plate)
 	sp.boss:SetWidth(bz)
 	sp.boss:SetHeight(bz)
 	sp.boss:ClearAllPoints()
-	if old then sp.boss:SetPoint("CENTER", sp.level, "CENTER", 0, 0)
+	if sp.nameLeft and not old then sp.boss:SetPoint("CENTER", sp.lvbg, "CENTER", 0, 0)
+	elseif old then sp.boss:SetPoint("CENTER", sp.level, "CENTER", 0, 0)
 	else sp.boss:SetPoint("LEFT", sp.level, "LEFT", 0, 0) end
 
 	-- grosor del contorno (lo usan la sombra y lo que va a los lados)
 	local o = one
-	LayoutShadow(sp, o, SnapSize(cfg.shadowSize or 4, px), cfg.shadow and not old)
+	LayoutShadow(sp, o, SnapSize(cfg.shadowSize or 4, px), cfg.shadow and not old and not sp.nameLeft)
 
 	-- Icono de totem
 	-- con placa + icono la escala del totem tambien encoge el icono, se compensa
@@ -877,6 +1005,7 @@ local function Restyle(plate)
 	cb.lastSpell, cb.lastIcon, cb.lastT = nil, nil, nil
 	sp.healPos = nil -- que la cruz se recoloque con el tamano nuevo
 	sp.idStr = false -- false y no nil, si no el numero viejo se queda puesto
+	if SP.ExtrasLayout then SP.ExtrasLayout(sp, px, fs) end
 	SP.ApplyMode(sp, sp.mode or "normal")
 end
 
@@ -885,6 +1014,7 @@ function SP.ApplyMode(sp, mode)
 	if mode ~= "normal" then
 		sp.barParts = sp.barParts or { sp.outline.f, sp.bgp.f, sp.fillp.f, sp.cast, sp.shf, sp.trail.f, sp.cls }
 		for _, f in ipairs(sp.barParts) do f:Hide() end
+		if SP.ExtrasHide then SP.ExtrasHide(sp) end
 		if sp.debuff then sp.debuff:Hide() end
 		if sp.gcdFrame then sp.gcdFrame:Hide() end
 		sp.casting = false
@@ -894,9 +1024,17 @@ function SP.ApplyMode(sp, mode)
 		sp.hp:Hide()
 		sp.idText:Hide()
 		Toggle(sp.name, mode == "barless")
+		if mode == "barless" and sp.nameLeft then
+			local px = sp.px or 1
+			sp.name:ClearAllPoints()
+			sp.name:SetPoint("BOTTOM", sp, "TOP", Snap(cfg.nameX, px), Snap(3 + cfg.nameY, px))
+			sp.name:SetJustifyH("CENTER")
+		end
+		sp.healPos = nil
 	end
 	if mode ~= "barless" then sp.ally:Hide() end
 	Toggle(sp.totem, mode == "totem" or (sp.totemBeside and mode ~= "hidden"))
+	SyncLevelBadge(sp)
 end
 
 local function Build(plate)
@@ -944,6 +1082,10 @@ local function Build(plate)
 	if sp.name.SetWordWrap then sp.name:SetWordWrap(false) end
 	sp.level = NewFont(sp.top, "LEFT")
 	sp.level:SetPoint("LEFT", sp, "RIGHT", 4, 0)
+	-- hueco del nivel dentro del borde (estilo WotLK Classic); no pinta nada,
+	-- el fondo es el negro del borde
+	sp.lvbg = CreateFrame("Frame", nil, sp)
+	sp.lvbg:Hide()
 	sp.boss = sp.top:CreateTexture(nil, "OVERLAY")
 	sp.boss:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull")
 	sp.boss:Hide()
@@ -1033,6 +1175,7 @@ local function Build(plate)
 		end)
 	end
 
+	if SP.ExtrasBuild then SP.ExtrasBuild(sp) end
 	plate.sp = sp
 	built[plate] = true
 	SafeCall(Restyle, plate)
@@ -1244,9 +1387,15 @@ local function ArenaID(unit)
 	end
 end
 
+-- Grounding, Tremor, Earthbind, Mana Tide y Cleansing
+local IMPORTANT_TOTEM = { [8177] = true, [8143] = true, [2484] = true, [16190] = true, [8170] = true }
+
 local function UpdateTotemIcon(sp, tid, isTarget, friendly)
 	sp.totem.icon:SetTexture(SP.TotemTexture(tid))
+	local imp = cfg.totemImportant and IMPORTANT_TOTEM[tid]
+	sp.totem:SetScale(imp and (cfg.totemImportantScale or 1.4) or 1)
 	if isTarget then sp.totem.edge:SetVertexColor(1, 1, 0.3, 1)
+	elseif imp then sp.totem.edge:SetVertexColor(1, 0.8, 0.1, 1)
 	elseif friendly then sp.totem.edge:SetVertexColor(0.1, 0.9, 0.1, 1)
 	else sp.totem.edge:SetVertexColor(0.9, 0.1, 0.1, 1) end
 end
@@ -1303,24 +1452,47 @@ end
 -- healers: en 3.3.5 no hay forma de pedir la spec, asi que la saco de
 -- hechizos que solo tiene un healer (combat log). GUID -> true
 local healers = {}
+-- cada hechizo con la clase que lo tiene: asi un aura que el healer deja en
+-- sus compañeros (la forma de Arbol, por ejemplo) no marca a un mago o un picaro
 local HEALER_IDS = {
-	20473, 53563, 31842,        -- Holy Shock, Beacon of Light, Divine Illumination (pala holy)
-	47540, 33206, 47788, 34861, 724, -- Penance, Pain Suppression, Guardian Spirit, Circle of Healing, Lightwell
-	61295, 974, 16190,          -- Riptide, Earth Shield, Mana Tide Totem (chaman resto)
-	18562, 48438, 33891,        -- Swiftmend, Wild Growth, Tree of Life (druida resto)
+	[20473] = "PALADIN", [53563] = "PALADIN", [31842] = "PALADIN",       -- Holy Shock, Beacon of Light, Divine Illumination
+	[47540] = "PRIEST", [33206] = "PRIEST", [47788] = "PRIEST",          -- Penance, Pain Suppression, Guardian Spirit
+	[34861] = "PRIEST", [724] = "PRIEST",                                -- Circle of Healing, Lightwell
+	[61295] = "SHAMAN", [974] = "SHAMAN", [16190] = "SHAMAN",            -- Riptide, Earth Shield, Mana Tide Totem
+	[18562] = "DRUID", [48438] = "DRUID", [33891] = "DRUID",             -- Swiftmend, Wild Growth, Tree of Life
 }
 local healerSpells
+
+-- spec de cada rival segun Gladius (GUID -> nombre) y el texto "1 Holy" ya montado
+local specByGUID, specLabels = {}, {}
+local function SpecLabel(id, unit)
+	local s = specByGUID[UnitGUID(unit) or ""]
+	if not s then return id end
+	local key = id .. s
+	local l = specLabels[key]
+	if not l then l = id .. " " .. s; specLabels[key] = l end
+	return l
+end
 local HEALER_EVENTS = { SPELL_CAST_SUCCESS = true, SPELL_HEAL = true, SPELL_AURA_APPLIED = true }
 
+-- nombre del hechizo -> clase que lo usa (nil si no es de healer)
 local function IsHealerSpell(spellName)
 	if not healerSpells then
 		healerSpells = {}
-		for _, id in ipairs(HEALER_IDS) do
+		for id, class in pairs(HEALER_IDS) do
 			local n = GetSpellInfo(id)
-			if n then healerSpells[n] = true end
+			if n then healerSpells[n] = class end
 		end
 	end
 	return spellName and healerSpells[spellName]
+end
+
+-- solo cuenta si la clase de la unidad es la del hechizo que lo delato
+local function IsHealer(unit)
+	local t = healers[UnitGUID(unit) or ""]
+	if not t then return false end
+	local _, class = UnitClass(unit)
+	return not class or t[class] or false
 end
 
 -- aliado de tu grupo sin barra: nombre grande con contorno grueso y el icono
@@ -1356,16 +1528,25 @@ local function HookGladius()
 	if SP.gladiusHooked or not (Gladius and Gladius.DetectSpec and LibStub) then return end
 	local L = LibStub("AceLocale-3.0"):GetLocale("Gladius", true)
 	if not L then return end
+	-- specs de healer y las clases que pueden tenerlas
 	local heal = {}
-	for _, k in ipairs({ "Holy", "Discipline", "Restoration" }) do
-		if L[k] then heal[L[k]] = true end
+	local HEAL_SPECS = { Holy = { PALADIN = true, PRIEST = true }, Discipline = { PRIEST = true },
+		Restoration = { SHAMAN = true, DRUID = true } }
+	for k, classes in pairs(HEAL_SPECS) do
+		if L[k] then heal[L[k]] = classes end
 	end
 	SP.gladiusHooked = true
 	hooksecurefunc(Gladius, "DetectSpec", function(_, unit, spec)
+		-- la spec de cualquiera (para ponerla junto a su numero de arena)
+		local g = spec and unit and UnitGUID(unit)
+		if g then specByGUID[g] = spec end
 		if not (spec and heal[spec] and unit) then return end
 		local guid = UnitGUID(unit)
-		if guid and not healers[guid] then
-			healers[guid] = true
+		local _, class = UnitClass(unit)
+		local t = guid and healers[guid]
+		if guid and class and heal[spec][class] and not (t and t[class]) then
+			if not t then t = {}; healers[guid] = t end
+			t[class] = true
 			local p = guidPlate[guid] or plateByName[UnitName(unit) or ""]
 			if p then dirty[p] = true end
 		end
@@ -1382,7 +1563,7 @@ local function UpdateHealerIcon(sp, unit, isPlayer, mode, friendly, force)
 	-- force: la vista previa del panel o el modo prueba (/hms test)
 	force = force or (sp.testUntil and GetTime() < sp.testUntil)
 	local on = cfg[k] and (mode == "normal" or mode == "barless")
-		and (force or (isPlayer and unit and healers[UnitGUID(unit) or ""]))
+		and (force or (isPlayer and unit and IsHealer(unit)))
 	if not on then
 		if sp.healPos then h:Hide(); sp.healPos = nil end
 		return
@@ -1458,6 +1639,10 @@ function UpdatePlate(plate)
 	elseif friendly and BarlessFor(isPlayer) and not (isTarget and cfg.barlessExcludeTarget) then
 		mode = "barless"
 	end
+	if mode == "normal" and cfg.npcFilter and cfg.npcFilterMode == "hide" and not isPlayer
+		and SP.NpcListed and SP.NpcListed(name) then
+		mode = "hidden"
+	end
 	if sp.mode ~= mode then
 		sp.mode = mode
 		if mode == "normal" then Restyle(plate) else SP.ApplyMode(sp, mode) end
@@ -1474,6 +1659,7 @@ function UpdatePlate(plate)
 	-- Numero de arena / grupo
 	local id, ir, ig, ib
 	if unit then id, ir, ig, ib = ArenaID(unit) end
+	if id and cfg.arenaSpec then id = SpecLabel(id, unit) end
 	local idAsName = id and cfg.arenaIDPos == "name"
 	if idAsName then name = id end
 
@@ -1512,6 +1698,7 @@ function UpdatePlate(plate)
 			hpv, hpm = NativeHealth(plate)
 		end
 		SetFill(sp.fillp, sp.fw, hpv / hpm)
+		sp.hpPct = hpv / hpm
 		UpdateTrail(sp, hpv / hpm)
 		if cfg.showHealthText then sp.hp:SetText(HealthString(hpv, hpm)) end
 
@@ -1548,8 +1735,10 @@ function UpdatePlate(plate)
 			sp.lvlStr = lt
 			-- jefes y elites ??: calavera en vez de "??"
 			local skull = lt == "??"
-			sp.level:SetText(skull and "" or lt)
+			local maxed = cfg.hideMaxLevel and lvl == (MAX_PLAYER_LEVEL or 80)
+			sp.level:SetText((skull or maxed) and "" or lt)
 			Toggle(sp.boss, skull and cfg.showLevel)
+			SyncLevelBadge(sp)
 			-- Nivel coloreado por dificultad, como el original
 			if lvl and lvl > 0 and DiffColor then
 				local c = DiffColor(lvl)
@@ -1583,6 +1772,7 @@ function UpdatePlate(plate)
 
 	if mode == "barless" then return end
 
+	if SP.ExtrasUpdate then SP.ExtrasUpdate(sp, unit, name, isTarget, isPlayer, friendly) end
 	UpdateCast(plate)
 end
 
@@ -1686,6 +1876,7 @@ function UpdateCast(plate)
 		end
 		-- esto corre cada frame mientras castea: solo se toca lo que cambia
 		if cb.lastSpell ~= spell then cb.lastSpell = spell; cb.text:SetText(spell) end
+		if SP.ExtrasCast then SP.ExtrasCast(sp, cb, spell) end
 		if cfg.showCastTime and left then
 			local t = math.floor(math.max(0, left) * 10 + 0.5)
 			if cb.lastT ~= t then cb.lastT = t; cb.time:SetText(string.format("%.1f", t / 10)) end
@@ -1707,6 +1898,7 @@ function UpdateCast(plate)
 		if cb:IsShown() then sp.castHidAt = GetTime() end
 		cb:Hide()
 		sp.casting = false
+		if cb.emph and SP.ExtrasCast then SP.ExtrasCast(sp, cb, nil) end
 	end
 end
 
@@ -1855,8 +2047,12 @@ end
 
 function SP.OnCombatLog(_, sub, srcGUID, srcName, _, dstGUID, _, _, spellId, spellName)
 	if HEALER_EVENTS[sub] then
-		if srcGUID and not healers[srcGUID] and IsHealerSpell(spellName) then
-			healers[srcGUID] = true
+		-- se guardan las clases que delata cada GUID; solo vale la suya (ver IsHealer)
+		local class = srcGUID and IsHealerSpell(spellName)
+		local t = class and healers[srcGUID]
+		if class and not (t and t[class]) then
+			if not t then t = {}; healers[srcGUID] = t end
+			t[class] = true
 			local p = guidPlate[srcGUID] or (srcName and plateByName[srcName])
 			if p then dirty[p] = true end
 		end
@@ -2033,6 +2229,7 @@ local function PreviewID(sp, show, r, g, b, name)
 	sp.level:SetText("80")
 	if DiffColor then local d = DiffColor(80); sp.level:SetTextColor(d.r, d.g, d.b) end
 	sp.boss:Hide()
+	SyncLevelBadge(sp)
 end
 
 local function PaintEnemy(sp)
@@ -2458,6 +2655,7 @@ function OnEvent(self, event, arg1)
 		if event == "UPDATE_MOUSEOVER_UNIT" then self.hoverPlate = PlateForUnit("mouseover") end
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		wipe(healers)
+		wipe(specByGUID)
 		UpdateZone()
 		SafeCall(Scan)
 	elseif event == "ZONE_CHANGED_NEW_AREA" then

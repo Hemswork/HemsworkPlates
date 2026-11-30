@@ -86,7 +86,7 @@ end
 function UpdateDeps()
 	for _, d in ipairs(deps) do SetActive(d[1], d[2]() and true or false) end
 end
-local function IsClassicStyle() return SP.cfg.shape == "classic" or SP.cfg.shape == "old" end
+local function IsClassicStyle() return SP.cfg.shape == "classic" or SP.cfg.shape == "old" or SP.cfg.shape == "modern" end
 local function On(key) return function() return SP.cfg[key] end end
 
 ------------------------------ WIDGETS -----------------------------
@@ -589,7 +589,7 @@ local function TextureOptions()
 end
 
 local function ShapeOptions()
-	return { { T("Clasico WotLK"), "classic" }, { T("Antiguo (Blizzard)"), "old" } }
+	return { { T("Clasico WotLK"), "classic" }, { T("Por defecto de WotLK Classic"), "modern" }, { T("Antiguo (Blizzard)"), "old" } }
 end
 
 local function IconBorderOptions()
@@ -613,6 +613,10 @@ end
 
 local function LanguageOptions()
 	return { { T("Automatico"), "auto" }, { "Español", "es" }, { "English", "en" } }
+end
+
+local function NpcModeOptions()
+	return { { T("Atenuar"), "fade" }, { T("Ocultar"), "hide" } }
 end
 
 local function OutlineOptions()
@@ -644,6 +648,7 @@ local function BuildPlatePage(L)
 	L:Slider(T("Tamano de texto"), "fontSize", 6, 20, 1)
 	L:Dropdown(T("Fuente"), "font", FontOptions)
 	L:Check(T("Mostrar texto de vida"), "showHealthText")
+	L:Check(T("Ocultar el nivel maximo"), "hideMaxLevel", "No muestra el nivel cuando es el maximo (80). Los demas niveles salen igual.")
 	L:More()
 	L:Dropdown(T("Contorno"), "fontOutline", OutlineOptions)
 	L:Edit(T("Ruta de fuente personalizada (Enter)"), "font", "Ruta de un archivo .ttf, por ejemplo Interface\\AddOns\\MiFuente\\fuente.ttf")
@@ -667,9 +672,23 @@ local function BuildPlatePage(L)
 		"Sustituye la opacidad del juego en las placas que no son tu target (solo cuando tienes un target). Desactivado: se usa la del juego.")
 	Dep(L:Slider(T("Opacidad sin target"), "nonTargetAlpha", 0, 0.99, 0.01, "pct",
 		"De 0% (invisibles) a 99% (casi sin transparencia). Puedes escribir el valor exacto."), On("modNonTargetAlpha"))
+	L:Check(T("Aviso de ejecucion"), "execute",
+		"La barra del rival cambia de color cuando su vida baja del porcentaje que elijas.")
 	L:More()
 	Dep(L:Slider(T("Tamano de la sombra"), "shadowSize", 1, 10, 1), On("shadow"))
 	Dep(L:Slider(T("Intensidad de la sombra"), "shadowAlpha", 0.1, 1, 0.05, "pct"), On("shadow"))
+	Dep(L:Slider(T("Ejecucion por debajo de (%)"), "executePct", 5, 50, 1), On("execute"))
+	Dep(L:Color(T("Color de ejecucion"), "executeColor"), On("execute"))
+
+	L:Header(T("PNJs a ocultar o atenuar"))
+	L:Check(T("Ocultar o atenuar PNJs de una lista"), "npcFilter",
+		"Para bichos que estorban: serpientes de trampa, espiritus, necrofagos... Se escriben por su nombre.")
+	Dep(L:Dropdown(T("Que hacer con ellos"), "npcFilterMode", NpcModeOptions), On("npcFilter"))
+	L:More()
+	Dep(L:Edit(T("Nombres (separados por comas)"), "npcFilterList",
+		"Nombres exactos de los PNJs, separados por comas, tal y como salen en tu cliente. Pulsa Enter para guardar."), On("npcFilter"))
+	Dep(L:Slider(T("Opacidad de los atenuados"), "npcFadeAlpha", 0, 0.9, 0.05, "pct"),
+		function() return SP.cfg.npcFilter and SP.cfg.npcFilterMode == "fade" end)
 end
 
 local function BuildCastPage(L)
@@ -694,6 +713,15 @@ local function BuildCastPage(L)
 	L:More()
 	L:Check(T("Estilo de cast en target y focus"), "tfCast",
 		"Aplica el rojo de 'Interrupted' y el color de no interrumpible a los castbars de los marcos de target y focus.")
+
+	L:Header(T("Casts importantes"))
+	L:Check(T("Resaltar casts importantes"), "castEmph",
+		"Los hechizos de la lista (CC, curas grandes, Chaos Bolt...) salen con otro color, un brillo y el icono mas grande.")
+	Dep(L:Color(T("Color de los casts importantes"), "castEmphColor"), On("castEmph"))
+	L:More()
+	Dep(L:Check(T("Icono mas grande"), "castEmphIcon"), On("castEmph"))
+	Dep(L:Edit(T("Hechizos (nombres o IDs, con comas)"), "castEmphList",
+		"Vacio = la lista por defecto: Polymorph, Fear, Cyclone, Seduction, Mind Control, Holy Light, Greater Heal, Chain Heal, Chaos Bolt... Pulsa Enter para guardar."), On("castEmph"))
 end
 
 local function BuildColorsPage(L)
@@ -742,6 +770,8 @@ local function BuildArenaPage(L)
 	L:Check(T("Numeros de arena (enemigos)"), "arenaIDs", "Muestra 1-5 en cada rival de arena (en rojo).")
 	L:Check(T("Numeros de grupo (aliados)"), "partyIDs", "Muestra el numero de cada companero de arena (en verde).")
 	Dep(L:Dropdown(T("Posicion del numero de arena"), "arenaIDPos", ArenaIDPosOptions), ids)
+	Dep(L:Check(T("Spec junto al numero"), "arenaSpec",
+		"Pone la especializacion al lado del numero de arena (\"1 Holy\"). Necesita Gladius, que es quien la detecta."), ids)
 
 	L:Header(T("Sanadores"))
 	L:Note(T("Cruz verde junto al nombre de los healers. Se detectan por sus hechizos (Holy Shock, Penance, Riptide, Swiftmend...) y, si usas Gladius, tambien por su deteccion de especializacion."))
@@ -781,6 +811,26 @@ local function BuildArenaPage(L)
 	L:Check(T("Mantener target en pantalla"), "clampTarget",
 		"Si la placa de tu target se sale por arriba de la pantalla, se queda pegada al borde superior.")
 	Dep(L:Slider(T("Margen superior"), "clampMargin", 0, 150, 5), On("clampTarget"))
+
+	L:Header(T("Marca de target y focus"))
+	L:Check(T("Flecha sobre tu target"), "targetMark")
+	L:Check(T("Flecha sobre tu focus"), "focusMark")
+	L:More()
+	Dep(L:Slider(T("Tamano de la flecha"), "markSize", 10, 40, 1), function() return SP.cfg.targetMark or SP.cfg.focusMark end)
+	Dep(L:Color(T("Color de la flecha del target"), "targetMarkColor"), On("targetMark"))
+	Dep(L:Color(T("Color de la flecha del focus"), "focusMarkColor"), On("focusMark"))
+
+	L:Header(T("A quien apunta"))
+	L:Check(T("Nombre de su objetivo bajo la placa"), "targetText",
+		"Debajo de cada rival sale a quien tiene de target, con su color de clase (o \"A ti\" en rojo). En Warmane solo en arena, target y focus.")
+	L:More()
+	Dep(L:Slider(T("Tamano del texto"), "targetTextSize", 6, 16, 1), On("targetText"))
+
+	L:Header(T("Distancia"))
+	L:Check(T("Atenuar a los que estan lejos"), "rangeFade",
+		"Las placas de quien esta a mas de unos 28 metros se ven mas transparentes. En Warmane solo en arena, target y focus.")
+	L:More()
+	Dep(L:Slider(T("Opacidad de los lejanos"), "rangeAlpha", 0.1, 0.9, 0.05, "pct"), On("rangeFade"))
 end
 
 local function BuildAdvancedPage(L)
@@ -832,6 +882,8 @@ local function BuildIconsPage(L)
 	Dep(L:Check(T("Solo en arena"), "debuffArenaOnly"), deb)
 	Dep(L:Check(T("Bloqueos de interrupcion (Pummel, Kick...)"), "debuffLockouts",
 		"Pummel, Shield Bash, Kick, etc. no dejan aura: se detectan en el registro de combate y se muestran como silencio."), deb)
+	Dep(L:Check(T("Borde con el color del tipo"), "debuffTypeBorder",
+		"El borde del icono toma el color de su categoria: CC morado, silencio azul, raiz marron, inmunidad dorado, defensivo verde, ofensivo rojo."), deb)
 	Dep(L:Slider(T("Mover icono X"), "debuffX", -150, 150, 1, nil, "Positivo a la derecha, negativo a la izquierda."), deb)
 	Dep(L:Slider(T("Mover icono Y"), "debuffY", -100, 100, 1, nil, "Positivo sube, negativo baja."), deb)
 	for i, cat in ipairs(SP.DEBUFF_CATS or {}) do
@@ -855,6 +907,17 @@ local function BuildIconsPage(L)
 	Dep(L:Check(T("Ocultar el barrido"), "gcdHideSweep"), gcd)
 	Dep(L:Slider(T("Opacidad del barrido"), "gcdAlpha", 0, 1, 0.05, "%.2f"), function() return SP.cfg.gcd and not SP.cfg.gcdHideSweep end)
 	Dep(L:Button(T("Probar en mi target (15 s)"), function() if SP.TestGCD then SP.TestGCD() end end), gcd)
+
+	L:Header(T("Buffs para purgar"))
+	L:Check(T("Mostrar buffs para purgar"), "purgeBuffs",
+		"Los buffs magicos del rival (los que se pueden purgar o dispelear) salen como iconos con borde azul encima de su placa.")
+	L:More()
+	Dep(L:Slider(T("Tamano de los iconos"), "purgeSize", 10, 32, 1), On("purgeBuffs"))
+	Dep(L:Slider(T("Cuantos como maximo"), "purgeMax", 1, 6, 1), On("purgeBuffs"))
+
+	L:Header(T("Fuera de combate"))
+	L:Check(T("Icono si el rival no esta en combate"), "combatIcon",
+		"Sale un icono de Sap encima de la placa de los jugadores rivales que no estan en combate.")
 
 	L:Header(T("Borde de los iconos"))
 	L:Dropdown(T("Estilo del borde de iconos"), "iconBorder", IconBorderOptions,
@@ -885,6 +948,10 @@ local function BuildTotemsPage(L)
 		"Agranda o achica solo las placas de los totems (modos Placa e Icono + Placa). No afecta a las demas placas."), On("totemIcons"))
 	Dep(L:Slider(T("Mover icono totem X"), "totemX", -80, 80, 1, nil, "Mueve el icono del totem en horizontal."), On("totemIcons"))
 	Dep(L:Slider(T("Mover icono totem Y"), "totemY", -80, 80, 1, nil, "Mueve el icono del totem en vertical."), On("totemIcons"))
+	Dep(L:Check(T("Totems importantes mas grandes"), "totemImportant",
+		"Grounding, Tremor, Earthbind, Mana Tide y Cleansing salen mas grandes y con borde dorado."), On("totemIcons"))
+	Dep(L:Slider(T("Tamano de los importantes"), "totemImportantScale", 1, 2.5, 0.05, "%.2f"),
+		function() return SP.cfg.totemIcons and SP.cfg.totemImportant end)
 	L:Header(T("Totem                                              Modo                      Icono propio (ruta o ID de hechizo + Enter)"))
 	local p = L.page
 

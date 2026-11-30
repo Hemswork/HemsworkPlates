@@ -407,6 +407,73 @@ local EN = {
 	["Solo nombre en mazmorras y bandas"] = "Name only in dungeons and raids",
 	["Las placas amistosas muestran solo el nombre, sin barra."] = "Friendly plates show only the name, without a bar.",
 
+	-- extras
+	["Ocultar el nivel maximo"] = "Hide max level",
+	["No muestra el nivel cuando es el maximo (80). Los demas niveles salen igual."] = "Hides the level when it's the maximum (80). Other levels still show.",
+	["Aviso de ejecucion"] = "Execute alert",
+	["La barra del rival cambia de color cuando su vida baja del porcentaje que elijas."] = "The enemy's bar changes color when their health drops below the percentage you choose.",
+	["Ejecucion por debajo de (%)"] = "Execute below (%)",
+	["Color de ejecucion"] = "Execute color",
+	["PNJs a ocultar o atenuar"] = "NPCs to hide or fade",
+	["Ocultar o atenuar PNJs de una lista"] = "Hide or fade NPCs from a list",
+	["Para bichos que estorban: serpientes de trampa, espiritus, necrofagos... Se escriben por su nombre."] =
+		"For mobs that get in the way: trap snakes, spirit wolves, ghouls... Write them by name.",
+	["Que hacer con ellos"] = "What to do with them",
+	["Atenuar"] = "Fade",
+	["Ocultar"] = "Hide",
+	["Nombres (separados por comas)"] = "Names (comma separated)",
+	["Nombres exactos de los PNJs, separados por comas, tal y como salen en tu cliente. Pulsa Enter para guardar."] =
+		"Exact NPC names, comma separated, as they show in your client. Press Enter to save.",
+	["Opacidad de los atenuados"] = "Faded opacity",
+	["Casts importantes"] = "Important casts",
+	["Resaltar casts importantes"] = "Highlight important casts",
+	["Los hechizos de la lista (CC, curas grandes, Chaos Bolt...) salen con otro color, un brillo y el icono mas grande."] =
+		"Spells on the list (CC, big heals, Chaos Bolt...) get another color, a glow and a bigger icon.",
+	["Color de los casts importantes"] = "Important cast color",
+	["Icono mas grande"] = "Bigger icon",
+	["Hechizos (nombres o IDs, con comas)"] = "Spells (names or IDs, comma separated)",
+	["Vacio = la lista por defecto: Polymorph, Fear, Cyclone, Seduction, Mind Control, Holy Light, Greater Heal, Chain Heal, Chaos Bolt... Pulsa Enter para guardar."] =
+		"Empty = the default list: Polymorph, Fear, Cyclone, Seduction, Mind Control, Holy Light, Greater Heal, Chain Heal, Chaos Bolt... Press Enter to save.",
+	["Borde con el color del tipo"] = "Border colored by type",
+	["El borde del icono toma el color de su categoria: CC morado, silencio azul, raiz marron, inmunidad dorado, defensivo verde, ofensivo rojo."] =
+		"The icon border takes its category color: CC purple, silence blue, root brown, immunity gold, defensive green, offensive red.",
+	["Buffs para purgar"] = "Buffs to purge",
+	["Mostrar buffs para purgar"] = "Show buffs to purge",
+	["Los buffs magicos del rival (los que se pueden purgar o dispelear) salen como iconos con borde azul encima de su placa."] =
+		"The enemy's magic buffs (the ones you can purge or dispel) show as blue-bordered icons above their plate.",
+	["Tamano de los iconos"] = "Icon size",
+	["Cuantos como maximo"] = "Maximum shown",
+	["Fuera de combate"] = "Out of combat",
+	["Icono si el rival no esta en combate"] = "Icon when the enemy is out of combat",
+	["Sale un icono de Sap encima de la placa de los jugadores rivales que no estan en combate."] =
+		"A Sap icon shows above enemy players who are out of combat.",
+	["Spec junto al numero"] = "Spec next to the number",
+	["Pone la especializacion al lado del numero de arena (\"1 Holy\"). Necesita Gladius, que es quien la detecta."] =
+		"Shows the spec next to the arena number (\"1 Holy\"). Needs Gladius, which is what detects it.",
+	["Marca de target y focus"] = "Target and focus marker",
+	["Flecha sobre tu target"] = "Arrow over your target",
+	["Flecha sobre tu focus"] = "Arrow over your focus",
+	["Tamano de la flecha"] = "Arrow size",
+	["Color de la flecha del target"] = "Target arrow color",
+	["Color de la flecha del focus"] = "Focus arrow color",
+	["A quien apunta"] = "Who they target",
+	["Nombre de su objetivo bajo la placa"] = "Their target's name under the plate",
+	["Debajo de cada rival sale a quien tiene de target, con su color de clase (o \"A ti\" en rojo). En Warmane solo en arena, target y focus."] =
+		"Under each enemy you see who they're targeting, in class color (or \"You\" in red). Without Awesome only in arena, target and focus.",
+	["A ti"] = "You",
+	["Tamano del texto"] = "Text size",
+	["Distancia"] = "Range",
+	["Atenuar a los que estan lejos"] = "Fade plates that are far away",
+	["Las placas de quien esta a mas de unos 28 metros se ven mas transparentes. En Warmane solo en arena, target y focus."] =
+		"Plates of units more than about 28 yards away look more transparent. Without Awesome only in arena, target and focus.",
+	["Opacidad de los lejanos"] = "Far away opacity",
+	["Totems importantes mas grandes"] = "Bigger important totems",
+	["Grounding, Tremor, Earthbind, Mana Tide y Cleansing salen mas grandes y con borde dorado."] =
+		"Grounding, Tremor, Earthbind, Mana Tide and Cleansing are bigger and get a golden border.",
+	["Tamano de los importantes"] = "Important totem size",
+
+	["Por defecto de WotLK Classic"] = "WotLK Classic default",
+
 	-- Mensajes del chat
 	["|cff66ccffHemsworkPlates|r cargado: version %s (Warmane, sin Awesome WotLK)"] =
 		"|cff66ccffHemsworkPlates|r loaded: version %s (Warmane, no Awesome WotLK)",
