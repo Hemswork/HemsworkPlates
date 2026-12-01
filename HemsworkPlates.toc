@@ -2,7 +2,7 @@
 ## Title: HemsworkPlates
 ## Notes: Nameplates estilo WotLK Classic para arenas (version Warmane, no requiere Awesome WotLK). Opciones: /hms
 ## Author: Hemswork
-## Version: 1.4.0
+## Version: 1.4.1
 ## SavedVariables: HemsworkPlatesDB, HemsworkPlatesBackup
 ## OptionalDeps: LibSharedMedia-3.0, Gladius
 
