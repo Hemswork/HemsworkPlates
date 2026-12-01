@@ -16,7 +16,7 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 
 **Easy to set up**
 - **Setup wizard** the first time you log in (language, profile and size). Run it again with `/hms setup`.
-- **Quick profiles** with one click, each with a preview of an enemy and an ally: Arena with marked allies, Arena with plates on both, Classic Blizzard, Minimalist, Battlegrounds and **Hemswork's own profile**.
+- **Quick profiles** with one click, each with a full-size preview of an enemy and an ally: Arena with marked allies, Arena with plates on both, Classic Blizzard, Minimalist, Battlegrounds and **Hemswork's own profile**.
 - **Group marker**: party members shown without a bar get their class icon above them and a bigger, class-colored name.
 - **Simple panel**: six sections with the main options, the rarely used ones folded under "More options", and a **search box** that finds any option.
 - **Test on my target** (`/hms test`): shows a cast, a debuff, the GCD and the healer cross on your target to see where everything goes.
@@ -24,6 +24,7 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 
 **Look**
 - Two styles: **WotLK Classic** (default) and **Old (Blizzard)** with the original golden frame.
+- **WotLK Classic** bars with rounded sides and a dark border that also wraps the level; border thickness and bar brightness are adjustable.
 - **Centered over the head**: the middle of the bar sits right above the character.
 - **Soft shadow** around the bar, **damage trail** (a light segment that shrinks to the new health) and a **spark** on the castbar.
 - **Class icon** on the left of player plates.
@@ -54,10 +55,11 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 - **Arena numbers** (1–5) next to the bar or replacing the name; red for enemies, green for your team.
 - **Healer icon**: green cross next to the name of enemy and party healers, detected by their spells (and by Gladius spec detection if you use it). Size and position set separately for enemies and party.
 - **Totems as icons**, configurable one by one (icon, hidden, normal plate or icon + plate, custom icon).
-- **Mage Mirror Images** no longer steal the mage's castbar.
+- **Mage Mirror Images** no longer steal the mage's castbar, number or healer cross, and are shown more transparent so you can spot the real mage (Arena → Fade the mage's Mirror Images).
 - **Friendly plates with name only**, configurable per zone.
 - Bigger target plate, smaller friendly plates, and the target plate kept inside the screen.
 - **Profiles**: export your settings as text and import them on another character or account.
+- **Settings backup**: before each update your settings are saved, and `/hms restore` brings them back.
 - **English and Spanish**: detected from your game client or chosen in `/hms` → Text → Language.
 - **Update notice**: if someone in your group, arena team, battleground or guild has a newer version, you get a chat message with the download link.
 - Compatible with WeakAuras auras that use `WeakAuras.GetUnitNameplate`.
@@ -99,13 +101,21 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 | `/hms test` | Show a test cast, debuff, GCD and healer cross on your target |
 | `/hms gcd` | Test the arena GCD icon on your target |
 | `/hms reset` | Reset all settings to defaults |
+| `/hms restore` | Go back to the settings backup saved before the last update |
 | `/hms perf` | Show performance stats (`/hms perf reset` to restart) |
 
-### Credits
+### Folder structure
 
-- Arena GCD tracking based on **NameplateArenaGCDs** by Fruitdealer1337, itself based on **ArenaGCDs** by Oscarforge.
-- Original nameplate measurements taken from **RefinedBlizzPlates** by Khal.
-- Ideas for the extras inspired by **BetterBlizzPlates** by Bodify.
+```
+HemsworkPlates/
+├── HemsworkPlates.toc
+├── Core/            main nameplate code, texts (Locale) and version check
+├── Modules/         important debuffs, optional extras
+│   └── GCD/         arena GCDs: spell and buff tables
+├── Options/         options panel, setup wizard and profiles
+└── Media/           textures (bars, shadow, arrows, GCD sweep)
+```
+
 
 ---
 
@@ -121,7 +131,7 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 
 **Fácil de configurar**
 - **Asistente** la primera vez que entras (idioma, perfil y tamaño). Se repite con `/hms setup`.
-- **Perfiles rápidos** de un clic, cada uno con una vista previa de un rival y un aliado: Arena con aliados marcados, Arena con placas en ambos, Blizzard clásico, Minimalista, Campos de batalla y **el perfil de Hemswork**.
+- **Perfiles rápidos** de un clic, cada uno con una vista previa a tamaño real de un rival y un aliado: Arena con aliados marcados, Arena con placas en ambos, Blizzard clásico, Minimalista, Campos de batalla y **el perfil de Hemswork**.
 - **Marca sobre tu grupo**: tus compañeros que salen sin barra llevan el icono de su clase encima y el nombre más grande con su color.
 - **Panel sencillo**: seis secciones con lo importante, lo que casi nadie toca plegado en "Más opciones" y un **buscador** que encuentra cualquier opción.
 - **Probar en mi target** (`/hms test`): muestra un cast, un debuff, el GCD y la cruz de healer en tu target para ver dónde queda todo.
@@ -129,6 +139,7 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 
 **Aspecto**
 - Dos estilos: **Clásico WotLK** (por defecto) y **Antiguo (Blizzard)** con el marco dorado original.
+- Barras **Clásico WotLK** con los lados redondeados y un borde oscuro que también envuelve el nivel; el grosor del borde y el brillo de la barra se pueden ajustar.
 - **Centrada sobre la cabeza**: la mitad de la barra queda justo encima del personaje.
 - **Sombra suave** alrededor de la barra, **rastro de daño** (un trozo claro que se encoge hasta la vida nueva) y **chispa** en el castbar.
 - **Icono de clase** a la izquierda de las placas de jugadores.
@@ -159,10 +170,11 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 - **Números de arena** (1–5) junto a la barra o en lugar del nombre; rojo para enemigos y verde para tu equipo.
 - **Icono de sanador**: cruz verde junto al nombre de los healers rivales y de tu grupo, detectados por sus hechizos (y por la detección de especialización de Gladius si lo usas). Tamaño y posición por separado para rivales y grupo.
 - **Tótems como icono**, configurables uno a uno (icono, oculto, placa normal o icono + placa, icono propio).
-- Las **imágenes del mago** (Mirror Image) ya no se quedan con su castbar.
+- Las **imágenes del mago** (Mirror Image) ya no se quedan con su castbar, su número ni su cruz, y salen más transparentes para ver cuál es el mago de verdad (Arena → Atenuar las imágenes del mago).
 - **Aliados solo con nombre**, configurable por zona.
 - Placa del target más grande, aliados más pequeños y la placa del target siempre dentro de la pantalla.
 - **Perfiles**: exporta tu configuración como texto e impórtala en otro personaje o cuenta.
+- **Copia de seguridad**: antes de cada actualización se guarda tu configuración, y `/hms restaurar` la recupera.
 - **Español e inglés**: se detecta según el idioma de tu cliente o se elige en `/hms` → Texto → Idioma.
 - **Aviso de actualización**: si alguien de tu grupo, equipo de arena, campo de batalla o hermandad tiene una versión más nueva, te sale un mensaje en el chat con el enlace de descarga.
 - Compatible con auras de WeakAuras que usan `WeakAuras.GetUnitNameplate`.
@@ -204,10 +216,17 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 | `/hms test` | Muestra un cast, debuff, GCD y cruz de healer de prueba en tu target |
 | `/hms gcd` | Prueba el icono de GCD de arena en tu target |
 | `/hms reset` | Restablece toda la configuración |
+| `/hms restaurar` | Vuelve a la copia de la configuración que se guarda antes de cada actualización |
 | `/hms perf` | Muestra el rendimiento del addon (`/hms perf reset` para reiniciar) |
 
-### Créditos
+### Estructura de carpetas
 
-- GCD de arena basado en **NameplateArenaGCDs** de Fruitdealer1337, que a su vez se basa en **ArenaGCDs** de Oscarforge.
-- Medidas de la placa original tomadas de **RefinedBlizzPlates** de Khal.
-- Ideas de los extras inspiradas en **BetterBlizzPlates** de Bodify.
+```
+HemsworkPlates/
+├── HemsworkPlates.toc
+├── Core/            código principal de las placas, textos (Locale) y aviso de versión
+├── Modules/         debuffs importantes y extras opcionales
+│   └── GCD/         GCD de arena: tablas de hechizos y buffs
+├── Options/         panel de opciones, asistente y perfiles
+└── Media/           texturas (barras, sombra, flechas, barrido del GCD)
+```

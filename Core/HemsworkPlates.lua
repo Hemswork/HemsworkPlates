@@ -66,6 +66,10 @@ local defaults = {
 	execute = false, executePct = 20, executeColor = { 1, 0.5, 0 },
 	combatIcon = false,
 	rangeFade = false, rangeAlpha = 0.4,
+	-- imagenes del mago: placa sin numero ni nada, y mas transparente
+	cloneFade = true, cloneAlpha = 0.4,
+	-- estilo "Por defecto de WotLK Classic": grosor del borde y brillo de la barra
+	classicBorder = 4, classicBright = 0.72,
 	totemImportant = false, totemImportantScale = 1.4,
 	npcFilter = false, npcFilterMode = "fade", npcFadeAlpha = 0.3,
 	npcFilterList = "Venomous Snake, Viper, Spirit Wolf, Army of the Dead Ghoul, Treant",
@@ -130,6 +134,13 @@ local defaults = {
 SP.defaults = defaults
 
 local cfg
+local function DeepCopy(t)
+	if type(t) ~= "table" then return t end
+	local c = {}
+	for k, v in pairs(t) do c[k] = DeepCopy(v) end
+	return c
+end
+
 local function Merge(dst, src)
 	for k, v in pairs(src) do
 		if type(v) == "table" then
@@ -537,6 +548,9 @@ local function NewPill(parent, level)
 end
 
 local function ColorPill(p, r, g, b, a)
+	-- dim = brillo de la barra en el estilo Classic (1 = el color tal cual)
+	local d = p.dim
+	if d then r, g, b = r * d, g * d, b * d end
 	p.m:SetVertexColor(r, g, b, a or 1)
 	if p.caps then
 		for _, t in ipairs(p.caps) do t:SetVertexColor(r, g, b, a or 1) end
@@ -799,8 +813,14 @@ local function Restyle(plate)
 	local oldGap = 0
 	-- lados bien redondeados como la barra de WotLK Classic (radio = 45% de la altura)
 	local round = (not old and sp.nameLeft) and SnapSize(math.max(h * 0.45, 2), px) or nil
-	-- en este estilo el borde es de 4px, para que se note como en Classic
-	local ob = round and 4 * one or one
+	-- en este estilo el borde es grueso (4px por defecto), como en Classic
+	local ob = round and math.max(math.floor((tonumber(cfg.classicBorder) or 4) + 0.5), 1) * one or one
+	-- el brillo de la barra solo cambia en este estilo; al cambiarlo hay que repintarla
+	local dim = round and (tonumber(cfg.classicBright) or 0.72) or nil
+	if sp.fillp.dim ~= dim then
+		sp.fillp.dim, sp.trail.dim = dim, dim
+		sp.cr = nil
+	end
 	sp.olB = ob
 	RoundPill(sp.outline, round and round + ob, w + 2 * ob)
 	for _, pp in ipairs({ sp.bgp, sp.fillp, sp.trail }) do RoundPill(pp, round, w) end
@@ -1313,9 +1333,9 @@ end
 
 -- clones del mago (Mirror Image): se llaman igual que el mago, asi que al
 -- emparejar por nombre se quedaban con su cast y se peleaban con su placa
--- (por eso parpadeaba). Si hay un mago con ese nombre pero la barra nativa
--- de esta placa es de PNJ (roja o verde), es un clon.
--- Ante la duda NO se trata como clon.
+-- (por eso parpadeaba). Si hay un mago con ese nombre y la barra nativa de
+-- esta placa es de PNJ (roja o verde), o tiene mucha menos vida maxima que
+-- el mago, es un clon. Ante la duda NO se trata como clon.
 local CLONE_TOKENS = { "arena1", "arena2", "arena3", "arena4", "arena5",
 	"party1", "party2", "party3", "party4", "focus", "target", "mouseover" }
 local function IsMageClone(plate, name)
@@ -1331,12 +1351,19 @@ local function IsMageClone(plate, name)
 	elseif g > 0.9 and r < 0.1 and b < 0.15 then
 		npcColor = true -- verde: PNJ amistoso
 	end
-	if not npcColor then return false end
+	-- vida maxima de la barra nativa (si aun no la tiene, no cuenta)
+	local mn, mx = hb:GetMinMaxValues()
+	local nmax = (mx or 0) - (mn or 0)
 	for i = 1, #CLONE_TOKENS do
 		local tok = CLONE_TOKENS[i]
 		if UnitExists(tok) and UnitName(tok) == name and UnitIsPlayer(tok) then
 			local _, class = UnitClass(tok)
-			if class == "MAGE" then return true end
+			if class == "MAGE" then
+				if npcColor then return true end
+				-- las imagenes tienen bastante menos vida que el mago
+				local umax = UnitHealthMax(tok) or 0
+				if nmax > 100 and umax > 100 and nmax < umax * 0.6 then return true end
+			end
 		end
 	end
 	return false
@@ -1627,8 +1654,10 @@ function UpdatePlate(plate)
 		sp.scaleMul = mul
 		Restyle(plate)
 	end
-	-- la opacidad sin target va en la placa entera, ver OnUpdateBody
-	sp:SetAlpha(1)
+	-- la opacidad sin target va en la placa entera, ver OnUpdateBody.
+	-- Las imagenes del mago se ven mas transparentes (menos si las targeteas)
+	sp.cloneFaded = (clone and cfg.cloneFade and not isTarget) or nil
+	sp:SetAlpha(sp.cloneFaded and (tonumber(cfg.cloneAlpha) or 0.4) or 1)
 
 	-- Modo: totem como icono, aliado solo con nombre o placa normal
 	local mode = "normal"
@@ -2124,7 +2153,8 @@ local function OnPlateShow(plate)
 	sp.auraDirty = true
 	sp.intUntil = nil
 	sp.nameStr, sp.lvlStr, sp.cr, sp.castNI = nil, nil, nil, nil
-	sp.noCast = nil
+	sp.noCast, sp.cloneFaded = nil, nil
+	sp:SetAlpha(1)
 	StopTrail(sp)
 	sp.heal:Hide()
 	sp.healPos = nil
@@ -2493,6 +2523,18 @@ function OnEvent(self, event, arg1)
 		-- quien ya usaba el addon no necesita el asistente
 		local fresh = next(HemsworkPlatesDB) == nil
 		local hadSetup = HemsworkPlatesDB.setupDone
+		-- version nueva del addon: antes de tocar nada guardo una copia de la
+		-- configuracion tal cual estaba, por si la migracion estropea algo
+		local prevVersion = HemsworkPlatesDB.addonVersion
+		local backedUp = false
+		if not fresh and prevVersion ~= SP.VERSION then
+			HemsworkPlatesBackup = {
+				version = prevVersion or "?",
+				date = date and date("%Y-%m-%d %H:%M") or "",
+				data = DeepCopy(HemsworkPlatesDB),
+			}
+			backedUp = true
+		end
 		Merge(HemsworkPlatesDB, defaults)
 		if not fresh and hadSetup == nil then HemsworkPlatesDB.setupDone = true end
 		-- limpiar las opciones del sigilo de la 1.2.0
@@ -2555,6 +2597,10 @@ function OnEvent(self, event, arg1)
 		if fc and fc[1] == 0.25 and fc[2] == 0.55 and fc[3] == 1 then fc[1], fc[2], fc[3] = 0, 0, 1 end
 		-- maximo 99%, al 100% seria como no tocarla
 		if (tonumber(cfg.nonTargetAlpha) or 0.7) > 0.99 then cfg.nonTargetAlpha = 0.99 end
+		cfg.addonVersion = SP.VERSION
+		if backedUp and prevVersion then
+			DEFAULT_CHAT_FRAME:AddMessage(string.format(T("|cff66ccffHemsworkPlates:|r configuracion actualizada de la %s a la %s. Si algo no se ve como antes, /hms restaurar vuelve a la copia."), prevVersion, SP.VERSION or "?"))
+		end
 		SP.cfg = cfg
 		HookGladius()
 		if SP.UpdateLanguage then SP.UpdateLanguage() end
@@ -2763,6 +2809,16 @@ function SlashHandler(msg)
 	elseif msg == "reset" then
 		SP.Reset()
 		print(T("HemsworkPlates: configuracion restablecida."))
+	elseif msg == "restaurar" or msg == "restore" then
+		local bk = HemsworkPlatesBackup
+		if not (bk and type(bk.data) == "table") then
+			print(T("HemsworkPlates: no hay ninguna copia de seguridad."))
+			return
+		end
+		for k in pairs(HemsworkPlatesDB) do HemsworkPlatesDB[k] = nil end
+		for k, v in pairs(DeepCopy(bk.data)) do HemsworkPlatesDB[k] = v end
+		print(string.format(T("HemsworkPlates: copia de la version %s (%s) restaurada. Recargando..."), tostring(bk.version), tostring(bk.date)))
+		ReloadUI()
 	elseif SP.ToggleConfig then
 		SP.ToggleConfig()
 	end

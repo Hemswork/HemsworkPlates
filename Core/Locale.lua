@@ -467,6 +467,21 @@ local EN = {
 	["Las placas de quien esta a mas de unos 28 metros se ven mas transparentes. En Warmane solo en arena, target y focus."] =
 		"Plates of units more than about 28 yards away look more transparent. Without Awesome only in arena, target and focus.",
 	["Opacidad de los lejanos"] = "Far away opacity",
+	["Atenuar las imagenes del mago"] = "Fade the mage's Mirror Images",
+	["Las copias de Mirror Image salen sin numero ni cruz y mas transparentes, para ver de un vistazo cual es el mago de verdad."] =
+		"Mirror Image copies show no number or cross and are more transparent, so you can spot the real mage at a glance.",
+	["Opacidad de las imagenes"] = "Mirror Image opacity",
+	["Grosor del borde (WotLK Classic)"] = "Border thickness (WotLK Classic)",
+	["Solo en el estilo Por defecto de WotLK Classic. El borde envuelve la barra y el nivel."] =
+		"Only in the WotLK Classic default style. The border wraps the bar and the level.",
+	["Brillo de la barra (WotLK Classic)"] = "Bar brightness (WotLK Classic)",
+	["Solo en el estilo Por defecto de WotLK Classic. Mas bajo = color de clase mas oscuro."] =
+		"Only in the WotLK Classic default style. Lower = darker class color.",
+	["|cff66ccffHemsworkPlates:|r configuracion actualizada de la %s a la %s. Si algo no se ve como antes, /hms restaurar vuelve a la copia."] =
+		"|cff66ccffHemsworkPlates:|r settings updated from %s to %s. If something looks different, /hms restore goes back to the backup.",
+	["HemsworkPlates: no hay ninguna copia de seguridad."] = "HemsworkPlates: there is no backup.",
+	["HemsworkPlates: copia de la version %s (%s) restaurada. Recargando..."] =
+		"HemsworkPlates: backup from version %s (%s) restored. Reloading...",
 	["Totems importantes mas grandes"] = "Bigger important totems",
 	["Grounding, Tremor, Earthbind, Mana Tide y Cleansing salen mas grandes y con borde dorado."] =
 		"Grounding, Tremor, Earthbind, Mana Tide and Cleansing are bigger and get a golden border.",

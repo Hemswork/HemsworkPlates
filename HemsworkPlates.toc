@@ -3,15 +3,15 @@
 ## Notes: Nameplates estilo WotLK Classic para arenas (version Warmane, no requiere Awesome WotLK). Opciones: /hms
 ## Author: Hemswork
 ## Version: 1.4.0
-## SavedVariables: HemsworkPlatesDB
+## SavedVariables: HemsworkPlatesDB, HemsworkPlatesBackup
 ## OptionalDeps: LibSharedMedia-3.0, Gladius
 
-Locale.lua
-Version.lua
-HemsworkPlates.lua
-Debuffs.lua
-GCDSpells.lua
-GCDBuffs.lua
-GCD.lua
-Extras.lua
-Config.lua
+Core\Locale.lua
+Core\Version.lua
+Core\HemsworkPlates.lua
+Modules\Debuffs.lua
+Modules\GCD\GCDSpells.lua
+Modules\GCD\GCDBuffs.lua
+Modules\GCD\GCD.lua
+Modules\Extras.lua
+Options\Config.lua

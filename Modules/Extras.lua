@@ -193,6 +193,7 @@ local function Watch(sp)
 	end
 	local a = 1
 	if sp.xFaded then a = cfg.npcFadeAlpha or 0.3 end
+	if sp.cloneFaded then a = math.min(a, tonumber(cfg.cloneAlpha) or 0.4) end
 	-- ~28 m: es la distancia mas larga que 3.3.5 deja mirar para cualquier unidad
 	if cfg.rangeFade and unit and not sp.isTarget and not CheckInteractDistance(unit, 4) then
 		a = math.min(a, cfg.rangeAlpha or 0.4)

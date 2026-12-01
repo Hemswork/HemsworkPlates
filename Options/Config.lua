@@ -630,6 +630,11 @@ local function BuildPlatePage(L)
 	L:Title(T("Placa"))
 	L:Header(T("Estilo y tamano"))
 	L:Dropdown(T("Forma de las barras"), "shape", ShapeOptions)
+	local classic = function() return SP.cfg.shape == "modern" end
+	Dep(L:Slider(T("Grosor del borde (WotLK Classic)"), "classicBorder", 1, 8, 1, nil,
+		"Solo en el estilo Por defecto de WotLK Classic. El borde envuelve la barra y el nivel."), classic)
+	Dep(L:Slider(T("Brillo de la barra (WotLK Classic)"), "classicBright", 0.4, 1, 0.02, "pct",
+		"Solo en el estilo Por defecto de WotLK Classic. Mas bajo = color de clase mas oscuro."), classic)
 	L:Slider(T("Escala"), "scale", 0.5, 2, 0.05, "%.2f")
 	L:Slider(T("Ancho"), "width", 60, 200, 1)
 	L:Slider(T("Alto de barra"), "height", 4, 24, 1)
@@ -772,6 +777,9 @@ local function BuildArenaPage(L)
 	Dep(L:Dropdown(T("Posicion del numero de arena"), "arenaIDPos", ArenaIDPosOptions), ids)
 	Dep(L:Check(T("Spec junto al numero"), "arenaSpec",
 		"Pone la especializacion al lado del numero de arena (\"1 Holy\"). Necesita Gladius, que es quien la detecta."), ids)
+	L:Check(T("Atenuar las imagenes del mago"), "cloneFade",
+		"Las copias de Mirror Image salen sin numero ni cruz y mas transparentes, para ver de un vistazo cual es el mago de verdad.")
+	Dep(L:Slider(T("Opacidad de las imagenes"), "cloneAlpha", 0.1, 0.9, 0.05, "pct"), On("cloneFade"))
 
 	L:Header(T("Sanadores"))
 	L:Note(T("Cruz verde junto al nombre de los healers. Se detectan por sus hechizos (Holy Shock, Penance, Riptide, Swiftmend...) y, si usas Gladius, tambien por su deteccion de especializacion."))
@@ -1719,32 +1727,37 @@ end
 
 -- tarjeta de un perfil: vista previa (rival arriba, tu equipo abajo), nombre
 -- y si esta en uso. Se aplica pulsando la tarjeta; la descripcion va en el tooltip
+-- pequenas (asistente, 3 en fila, placas al 70%) y grandes (Perfiles, 2 en
+-- fila, placas a tamano real: reducidas las letras y bordes finos se ven borrosos)
 local CARD_W, CARD_H = 166, 150
+local BIG_W, BIG_H = 248, 196
 local allCards = {}
 
 function RefreshCards()
 	for _, c in ipairs(allCards) do c:UpdateStatus() end
 end
 
-local function ProfileCard(parent, p, onClick)
+local function ProfileCard(parent, p, onClick, big)
+	local cw, chh = big and BIG_W or CARD_W, big and BIG_H or CARD_H
+	local ps = big and 1 or 0.7
 	local card = CreateFrame("Button", nil, parent)
-	card:SetWidth(CARD_W)
-	card:SetHeight(CARD_H)
+	card:SetWidth(cw)
+	card:SetHeight(chh)
 	Skin(card, PANEL)
 
 	local zone = CreateFrame("Frame", nil, card)
 	zone:SetPoint("TOPLEFT", 4, -4)
 	zone:SetPoint("TOPRIGHT", -4, -4)
-	zone:SetHeight(100)
+	zone:SetHeight(big and 143 or 100)
 	local bg = zone:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints()
 	bg:SetTexture(0.02, 0.02, 0.025, 1)
 	zone:SetScript("OnShow", function(self)
 		if not self.enemy then
 			local c = SP.PresetConfig(p)
-			self.enemy = SP.NewPreview(self, "enemy", c, 0.7, true)
+			self.enemy = SP.NewPreview(self, "enemy", c, ps, true)
 			self.enemy:SetPoint("CENTER", self, "CENTER", 0, 26)
-			self.ally = SP.NewPreview(self, "ally", c, 0.7, true)
+			self.ally = SP.NewPreview(self, "ally", c, ps, true)
 			self.ally:SetPoint("CENTER", self, "CENTER", 0, -50)
 		end
 		SP.PaintPreview(self.enemy)
@@ -1753,7 +1766,7 @@ local function ProfileCard(parent, p, onClick)
 
 	card.title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	card.title:SetPoint("BOTTOMLEFT", 8, 24)
-	card.title:SetWidth(CARD_W - 16)
+	card.title:SetWidth(cw - 16)
 	card.title:SetJustifyH("LEFT")
 	card.title:SetText(T(p.name))
 	card.status = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -1788,15 +1801,18 @@ local function ProfileCard(parent, p, onClick)
 	return card
 end
 
--- coloca las tarjetas en filas de 3 desde (x, y) de parent; devuelve el alto usado
-local function CardGrid(parent, x, y, onClick, each)
+-- coloca las tarjetas desde (x, y) de parent (3 por fila, o 2 si son grandes);
+-- devuelve el alto usado
+local function CardGrid(parent, x, y, onClick, each, big)
+	local n = big and 2 or 3
+	local cw, chh = big and BIG_W or CARD_W, big and BIG_H or CARD_H
 	for i, p in ipairs(SP.PRESETS) do
-		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-		local card = ProfileCard(parent, p, onClick)
-		card:SetPoint("TOPLEFT", x + col * (CARD_W + 8), y - row * (CARD_H + 8))
-		if each then each(card, p, y - row * (CARD_H + 8)) end
+		local col, row = (i - 1) % n, math.floor((i - 1) / n)
+		local card = ProfileCard(parent, p, onClick, big)
+		card:SetPoint("TOPLEFT", x + col * (cw + 8), y - row * (chh + 8))
+		if each then each(card, p, y - row * (chh + 8)) end
 	end
-	return math.ceil(#SP.PRESETS / 3) * (CARD_H + 8)
+	return math.ceil(#SP.PRESETS / n) * (chh + 8)
 end
 
 local function BuildHomePage(L)
@@ -1804,7 +1820,7 @@ local function BuildHomePage(L)
 	L:Note(T("Pulsa un perfil para aplicarlo. Pasa el raton por encima para ver de que va."))
 	local used = CardGrid(L.cur, 12, L.y, AskPreset, function(card, p, y)
 		AddIndex(L, T(p.name), p.desc, y, "card")
-	end)
+	end, true)
 	L.y = L.y - used
 
 	L:Header(T("Tu configuracion"))
@@ -2070,7 +2086,7 @@ local function BuildFrame()
 		t:ClearAllPoints()
 		t:SetPoint("TOPLEFT", 8, e.y)
 		t:SetWidth(CW - 16)
-		t:SetHeight(e.kind == "card" and CARD_H or e.kind == "header" and 24 or ROW_H)
+		t:SetHeight(e.kind == "card" and BIG_H or e.kind == "header" and 24 or ROW_H)
 		t:Show()
 		flash.tex, flash.t = t, 1.5
 		flash:Show()

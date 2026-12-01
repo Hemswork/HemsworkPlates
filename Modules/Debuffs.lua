@@ -283,7 +283,7 @@ local DEBUFF_SPELLS = {
         [783]   = {priority = 9,   name = "Forma de Viaje"},                    -- Druida
         [9634]  = {priority = 9,   name = "Forma de Oso Atroz"},                 -- Druida
         [24858] = {priority = 9,   name = "Forma de Druida Luna"},                   -- Druida
-        [33891] = {priority = 9,   name = "Ã�rbol de la Vida"},                   -- Druida
+        [33891] = {priority = 9,   name = "Árbol de la Vida"},                   -- Druida
         [53312] = {priority = 9,   name = "Gracias de la Naturaleza"},                 -- Druida
         [53313] = {priority = 9,   name = "Raíces Enredadoras de Gracias"},         -- Druida
         [71]    = {priority = 9,   name = "Postura Defensiva"},               -- Guerrero
