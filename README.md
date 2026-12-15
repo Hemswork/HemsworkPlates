@@ -1,6 +1,6 @@
 # HemsworkPlates
 
-[English](#english) · [Español](#español) · [Download ZIP / Descargar ZIP](https://github.com/Hemswork/HemsworkPlates/archive/refs/heads/main.zip)
+[English](#english) · [Español](#español) · [Download / Descargar](https://github.com/Hemswork/HemsworkPlates/releases/latest)
 
 ## English
 
@@ -8,8 +8,8 @@ HemsworkPlates adds configurable nameplates to **World of Warcraft 3.3.5a (Wrath
 
 ### Install or update
 
-1. Close WoW and [download the current build from `main`](https://github.com/Hemswork/HemsworkPlates/archive/refs/heads/main.zip). The [latest release](https://github.com/Hemswork/HemsworkPlates/releases/latest) may be older than this guide.
-2. Extract the ZIP and rename `HemsworkPlates-main` to `HemsworkPlates`. If you're updating, move the previous addon folder outside `AddOns` before copying the new one.
+1. Close WoW and open the [latest release](https://github.com/Hemswork/HemsworkPlates/releases/latest). Under **Assets**, download the addon ZIP, e.g. `HemsworkPlates-1.5.0.zip`.
+2. If you're updating, move the old addon folder outside `AddOns`. Extract the ZIP into `World of Warcraft/Interface/AddOns/`. The folder is already named `HemsworkPlates`.
 3. Check that the file is at `World of Warcraft/Interface/AddOns/HemsworkPlates/HemsworkPlates.toc`. If the path contains two nested HemsworkPlates folders, move the inner one up a level.
 4. Enable **HemsworkPlates** on the character selection screen. If you use **NamePlateArenaGCDs**, disable it to avoid duplicate icons.
 
@@ -88,8 +88,8 @@ HemsworkPlates te permite personalizar las placas de **World of Warcraft 3.3.5a 
 
 ### Instalación y actualización
 
-1. Cerrá WoW y [descargá el ZIP de la rama `main`](https://github.com/Hemswork/HemsworkPlates/archive/refs/heads/main.zip). La [última versión publicada](https://github.com/Hemswork/HemsworkPlates/releases/latest) puede ser anterior a los cambios de esta guía.
-2. Descomprimí el ZIP y cambiá el nombre de la carpeta `HemsworkPlates-main` a `HemsworkPlates`. Si vas a actualizar, mové la carpeta anterior fuera de `AddOns` antes de copiar la nueva.
+1. Cerrá WoW y abrí la [última versión publicada](https://github.com/Hemswork/HemsworkPlates/releases/latest). En **Assets**, descargá el ZIP del addon, por ejemplo `HemsworkPlates-1.5.0.zip`.
+2. Si vas a actualizar, mové la carpeta anterior fuera de `AddOns`. Descomprimí el ZIP en `World of Warcraft/Interface/AddOns/`. La carpeta ya viene con el nombre `HemsworkPlates`.
 3. Revisá que el archivo quede en `World of Warcraft/Interface/AddOns/HemsworkPlates/HemsworkPlates.toc`. Si te quedaron dos carpetas HemsworkPlates una dentro de otra, subí la de adentro un nivel.
 4. Activá **HemsworkPlates** en la pantalla de selección de personaje. Si usás **NamePlateArenaGCDs**, desactivalo para que los iconos no salgan dos veces.
 
