@@ -14,6 +14,7 @@ HemsworkPlatesDB = {
     shape = "modern", modernCorners = "mage", modernOldMargin = true,
     castStyle = "hybrid", width = 121, height = 12, dbVersion = 9,
     language = "es", setupDone = true, levelY = -1,
+    castSuccess = true, castSuccessHold = 0.75, castSuccessColor = {0,1,0},
 }
 """)
 load = lua.eval('function(src, name) assert(loadstring(src, "@" .. name))("HemsworkPlates", SP) end')
@@ -28,6 +29,7 @@ Fire("PLAYER_ENTERING_WORLD")
 local c = SP.cfg
 assert(c.shape == "modernThin" and c.castStyle == "hybrid" and c.levelY == -1)
 assert(HemsworkPlatesBackup.data.modernCorners == "mage")
+assert(not c.castSuccess and not c.castSuccessHold and not c.castSuccessColor)
 SP.OpenConfig()
 local preset
 for _, p in ipairs(SP.PRESETS) do if p.id == "modernThin" then preset = p end end
@@ -65,19 +67,71 @@ local function cast(ni)
 end
 cast(false)
 assert(cb._shown and cb.spark._shown and left._shown and not right._shown)
+local function kick(name)
+    Fire("COMBAT_LOG_EVENT_UNFILTERED", NOW, "SPELL_INTERRUPT", "G9", "Guerrero", 0,
+        "G1", "Picaro", 0, 1766, "Kick", 1, 118, name or "Polymorph", 64)
+end
+local function stop(event)
+    UNITS.arena1.cast = nil
+    Fire(event, "arena1", "Polymorph")
+    frames(1)
+    assert(not cb._shown and not sp.intUntil)
+end
+
+-- El perfil viejo dejaba la barra verde al terminar.
+stop("UNIT_SPELLCAST_SUCCEEDED")
+for _, event in ipairs({"UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED"}) do
+    cast(false)
+    stop(event)
+end
 cast(true)
 assert(cb.shield._shown and not left._shown and right._shown)
-UNITS.arena1.cast = nil
-Fire("UNIT_SPELLCAST_INTERRUPTED","arena1")
-frames(2)
-assert(left._shown and not right._shown and sp.castNI == "int")
+stop("UNIT_SPELLCAST_STOP")
 cast(false)
-UNITS.arena1.cast = nil
-Fire("UNIT_SPELLCAST_SUCCEEDED","arena1","Polymorph")
-frames(3)
-assert(sp.castNI == "ok" and cb._shown and not cb.spark._shown)
-frames(40)
+UNITS.arena1.cast.et = NOW * 1000
+frames(1)
 assert(not cb._shown)
+UNITS.arena1.cast = nil
+
+-- El corte puede llegar antes o después de que desaparezca la barra.
+cast(false)
+stop("UNIT_SPELLCAST_INTERRUPTED")
+kick("Frostbolt")
+assert(not cb._shown)
+kick()
+frames(1)
+assert(cb._shown and left._shown and not right._shown and sp.castNI == "int")
+assert(cb.text._text == "Interrupted: Guerrero")
+cast(false)
+assert(not sp.intUntil and cb.text._text == "Polymorph")
+kick()
+frames(1)
+assert(sp.intUntil and cb._shown)
+UNITS.arena1.cast = nil
+Fire("UNIT_SPELLCAST_STOP","arena1")
+frames(1)
+assert(cb._shown and sp.castNI == "int")
+frames(55)
+assert(not cb._shown)
+cast(false)
+stop("UNIT_SPELLCAST_INTERRUPTED")
+frames(20)
+kick()
+assert(not cb._shown)
+
+-- Una canalización tampoco deja la barra pegada al soltarla.
+local channel = true
+function UnitChannelInfo(unit)
+    if channel and unit == "arena1" then
+        return "Penance", nil, nil, "pen", NOW*1000, (NOW+1)*1000
+    end
+end
+Fire("UNIT_SPELLCAST_CHANNEL_START","arena1")
+frames(5)
+assert(cb._shown and sp.castChannel)
+channel = false
+stop("UNIT_SPELLCAST_CHANNEL_STOP")
+
 c.shape, c.castStyle = "modern", "classic"
 SP.Refresh()
 frames(5)
@@ -113,6 +167,31 @@ choose("Estilo del castbar", "Clasico WotLK", 2)
 assert(not left._shown and c.castStyle == "classic")
 choose("Estilo del castbar", "WotLK Classic (borde Refined)", 2)
 assert(left._shown and c.castStyle == "hybrid")
+-- Si tenés al mismo jugador en target y focus, las dos barras van juntas.
+UNITS.target, UNITS.focus = UNITS.arena1, UNITS.arena1
+local function both(event)
+    CastingBarFrame_OnEvent(TargetFrameSpellBar, event, "target")
+    CastingBarFrame_OnEvent(FocusFrameSpellBar, event, "focus")
+end
+for _, event in ipairs({"UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED"}) do
+    cast(false)
+    TargetFrameSpellBar:Show()
+    FocusFrameSpellBar:Show()
+    both("UNIT_SPELLCAST_START")
+    UNITS.arena1.cast = nil
+    both(event)
+    assert(not TargetFrameSpellBar._shown and not FocusFrameSpellBar._shown)
+end
+kick()
+assert(TargetFrameSpellBar._shown and FocusFrameSpellBar._shown)
+assert(TargetFrameSpellBarText._text == "Interrupted: Guerrero")
+assert(FocusFrameSpellBarText._text == "Interrupted: Guerrero")
+cast(false)
+both("UNIT_SPELLCAST_START")
+kick()
+UNITS.arena1.cast = nil
+both("UNIT_SPELLCAST_INTERRUPTED")
+assert(TargetFrameSpellBar._shown and FocusFrameSpellBar._shown)
 for _, m in ipairs(LOG) do assert(not m:lower():find("error"),m) end
 """)
 print("OK: perfil, migracion, marcos, casts y cambio de estilo en Lua 5.1")

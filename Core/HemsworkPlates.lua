@@ -17,7 +17,6 @@ local defaults = {
 	styleTint = { 0.816, 0.675, 0 }, levelX = 0, levelY = 0,
 	enemyScale = 1, enHighlight = false, enHlAlpha = 0.2, enHlColor = { 1, 1, 1 },
 	castHybridTint = { 0.62, 0.62, 0.48 }, castSparkHybrid = false,
-	castSuccess = false, castSuccessHold = 0.75, castSuccessColor = { 0, 1, 0 },
 	castChannelGreen = false, castChannelColor = { 0, 1, 0 },
 	castX = 0, castIconX = 0, castIconScale = 1,
 	castIconTintOn = false, castIconTint = { 1, 1, 1 }, castIconFrame = "auto",
@@ -155,6 +154,7 @@ end
 -- Ojo con "modern". En la 1.4 es la redonda y en los perfiles viejos
 -- también podía ser la fina. El dato de las esquinas nos saca de la duda.
 function SP.NormalizeStyle(c)
+	c.castSuccess, c.castSuccessHold, c.castSuccessColor, c.castFade = nil, nil, nil, nil
 	local thin = c.modernCorners == "mage" or (not c.modernCorners and c.modernMageApplied)
 	if c.shape == "modern" and thin then c.shape = "modernThin" end
 	c.modernCorners, c.modernMageApplied, c.modernOldMargin = nil, nil, nil
@@ -1496,7 +1496,7 @@ local function SetPlateUnit(plate, name, unit, clone)
 	if plate.spName ~= name then
 		if plate.spName and plateByName[plate.spName] == plate then plateByName[plate.spName] = nil end
 		plate.spName = name
-		sp.auraDirty, sp.intUntil, sp.castNI, sp.successEnd = true, nil, nil, nil
+		sp.auraDirty, sp.intUntil, sp.castNI, sp.castHidAt = true, nil, nil, nil
 	end
 	if name ~= "" then plateByName[name] = plate end
 	if plate.spUnit ~= unit then
@@ -1507,6 +1507,7 @@ local function SetPlateUnit(plate, name, unit, clone)
 	if plate.spGUID ~= guid then
 		if plate.spGUID and guidPlate[plate.spGUID] == plate then guidPlate[plate.spGUID] = nil end
 		plate.spGUID = guid
+		sp.castHidAt, sp.intUntil = nil, nil
 	end
 	if guid then guidPlate[guid] = plate end
 end
@@ -1927,47 +1928,28 @@ function UpdateCast(plate)
 	local sp, unit = plate.sp, plate.spUnit
 	if not sp or sp.mode ~= "normal" then return end
 	local cb = sp.cast
-	if not cfg.showCast then cb:Hide(); sp.casting, sp.successEnd = false, nil return end
-	-- Clon de mago: sin castbar
-	if sp.noCast then
-		if cb:IsShown() then cb:Hide() end
-		sp.casting, sp.intUntil, sp.successEnd = false, nil, nil
+	if not cfg.showCast or sp.noCast then
+		cb:Hide()
+		sp.casting, sp.intUntil, sp.castHidAt = false, nil, nil
 		return
-	end
-
-	-- Dejá el verde un ratito, salvo que ya venga otro cast.
-	if sp.successEnd then
-		local now = GetTime()
-		local spell = unit and UnitCastingInfo(unit)
-		if not cb.hybrid or not cfg.castSuccess or not unit or now >= sp.successEnd
-			or UnitChannelInfo(unit) or (spell and spell ~= cb.lastSpell) then
-			sp.successEnd, sp.castNI = nil, nil
-		elseif not spell then
-			if sp.castNI ~= "ok" then
-				if cb.emph and SP.ExtrasCast then SP.ExtrasCast(sp, cb, nil) end
-				sp.castNI = "ok"
-				local c = cfg.castSuccessColor
-				ColorPill(cb.fillp, c[1], c[2], c[3], 1)
-				SetFill(cb.fillp, cb.fw, 1)
-				cb.spark:Hide()
-				cb.time:Hide()
-				cb.icon:SetDesaturated(false)
-				ShowCastFrame(cb, false)
-			end
-			return
-		end
 	end
 
 	-- cortado: se queda en rojo hasta que pasa el tiempo (y se desvanece
 	-- al final) o hasta que empieza otro cast
 	if sp.intUntil then
 		local rem = sp.intUntil - GetTime()
-		if rem > 0 and not (unit and (UnitCastingInfo(unit) or UnitChannelInfo(unit))) then
+		-- A veces el corte llega antes de que el cliente suelte el cast.
+		local name, _, _, _, start
+		if unit then
+			name, _, _, _, start = UnitCastingInfo(unit)
+			if not name then name, _, _, _, start = UnitChannelInfo(unit) end
+		end
+		if rem > 0 and (not name or (name == sp.cutSpell and start == sp.cutStart)) then
 			cb:SetAlpha(rem < 0.3 and rem / 0.3 or 1)
 			sp.casting = true -- sigue actualizandose cada frame para el desvanecido
 			return
 		end
-		sp.intUntil = nil
+		sp.intUntil, sp.cutSpell, sp.cutStart = nil, nil, nil
 		sp.castNI = nil -- recolorear el siguiente cast
 		cb.lastSpell = nil -- y volver a poner su nombre
 		cb:SetAlpha(1)
@@ -2002,8 +1984,10 @@ function UpdateCast(plate)
 	local pct, left
 	if spell and st and et and et > st then
 		local now = GetTime() * 1000
-		pct = (channel and (et - now) or (now - st)) / (et - st)
-		left = (et - now) / 1000
+		if now < et then
+			pct = (channel and (et - now) or (now - st)) / (et - st)
+			left = (et - now) / 1000
+		end
 	else
 		-- plan B: el progreso de la barra nativa del parche
 		local nc = plate.spNativeCast
@@ -2014,7 +1998,7 @@ function UpdateCast(plate)
 			local v = nc:GetValue()
 			local moving = plate.spNcLast ~= nil and v ~= plate.spNcLast
 			plate.spNcLast = v
-			if moving and mx and mn and mx > mn then
+			if moving and mx and mn and mx > mn and v > mn and v < mx then
 				pct = (v - mn) / (mx - mn)
 				spell = spell or ""
 				icon = icon or NativeCastIcon(nc)
@@ -2023,6 +2007,7 @@ function UpdateCast(plate)
 	end
 	if pct then
 		SetFill(cb.fillp, cb.fw, pct)
+		sp.castStart, sp.castHidAt = st, nil
 
 		local ni = (a8 == true) or (a9 == true)
 		if sp.castNI ~= ni or sp.castChannel ~= channel then
@@ -2069,19 +2054,16 @@ function UpdateCast(plate)
 	end
 end
 
--- Pone el castbar de una placa en estado "Interrupted" (rojo, parado)
-function SP.ShowInterrupt(plate, who)
-	local sp = plate and plate.sp
-	if not sp or sp.mode ~= "normal" or not cfg.showCast or sp.noCast then return end
+-- El registro de combate es el que confirma el corte. Si soltás la tecla
+-- o te movés, también puede llegar UNIT_SPELLCAST_INTERRUPTED.
+local function ShowInterrupt(plate, who, spell)
+	local sp = plate.sp
+	if not sp or sp.mode ~= "normal" or not cfg.showCast or sp.noCast or sp.intUntil then return end
 	local cb = sp.cast
-	if sp.intUntil then
-		-- ya estaba cortado, solo falta poner quien fue
-		if who and cfg.showInterrupter then cb.text:SetText(INTERRUPTED .. ": " .. who) end
-		return
-	end
-	-- Solo si se estaba viendo un cast (o se acaba de ocultar)
+	if spell and cb.lastSpell and cb.lastSpell ~= "" and spell ~= cb.lastSpell then return end
 	if not cb:IsShown() and not (sp.castHidAt and GetTime() - sp.castHidAt < 0.3) then return end
-	sp.successEnd = nil
+	sp.cutSpell, sp.cutStart = cb.lastSpell, sp.castStart
+	sp.castHidAt = nil
 	sp.intUntil = GetTime() + cfg.castInterruptHold
 	sp.castNI = "int"
 	local c = cfg.castInterruptColor
@@ -2198,21 +2180,25 @@ end
 -- en vez de recalcular todo 20 veces por segundo. Los eventos pueden venir
 -- con nameplateN u otros tokens (target, focus, party...); con el GUID
 -- encuentro la placa igual
--- ultimo que corto a cada GUID (SPELL_INTERRUPT puede llegar antes o
--- despues que UNIT_SPELLCAST_INTERRUPTED)
-local lastInt, lastIntTime = {}, {}
-local function RecentInterrupter(guid)
-	if guid and lastInt[guid] and GetTime() - lastIntTime[guid] < 0.5 then return lastInt[guid] end
+-- Target y focus pueden ser el mismo jugador. Cada barra guarda el cast
+-- que estaba mostrando por si el registro llega un toque después del STOP.
+local tfBars = {}
+local function PaintInterrupt(bar, state)
+	if state.value then bar:SetValue(state.value) end
+	local c = cfg.castInterruptColor
+	bar:SetStatusBarColor(c[1], c[2], c[3])
+	bar.casting, bar.channeling, bar.flash = nil, nil, nil
+	bar.holdTime, bar.fadeOut = state.untilTime, true
+	local text = _G[bar:GetName() .. "Text"]
+	if text then
+		local who = cfg.showInterrupter and state.who
+		text:SetText(who and (INTERRUPTED .. ": " .. who) or INTERRUPTED)
+	end
+	bar:SetAlpha(1)
+	bar:Show()
 end
 
--- Castbars de Blizzard de target y focus
-local function TFBar(guid)
-	if not cfg.tfCast or not guid then return end
-	if TargetFrameSpellBar and guid == UnitGUID("target") then return TargetFrameSpellBar end
-	if FocusFrameSpellBar and guid == UnitGUID("focus") then return FocusFrameSpellBar end
-end
-
-function SP.OnCombatLog(_, sub, srcGUID, srcName, _, dstGUID, _, _, spellId, spellName)
+function SP.OnCombatLog(_, sub, srcGUID, srcName, _, dstGUID, _, _, spellId, spellName, _, _, interruptedSpell)
 	if HEALER_EVENTS[sub] then
 		-- se guardan las clases que delata cada GUID; solo vale la suya (ver IsHealer)
 		local class = srcGUID and IsHealerSpell(spellName)
@@ -2226,19 +2212,22 @@ function SP.OnCombatLog(_, sub, srcGUID, srcName, _, dstGUID, _, _, spellId, spe
 		return
 	end
 	if sub ~= "SPELL_INTERRUPT" or not dstGUID then return end
-	lastInt[dstGUID], lastIntTime[dstGUID] = srcName, GetTime()
 	local plate = guidPlate[dstGUID]
-	if plate then SP.ShowInterrupt(plate, srcName) end
+	if plate then ShowInterrupt(plate, srcName, interruptedSpell) end
 	-- Bloqueo de escuela como icono de silencio en la placa
 	if SP.AddLockout and SP.AddLockout(dstGUID, spellId) and plate then
 		plate.sp.auraDirty = true
 		dirty[plate] = true
 	end
-	-- Completar el texto del castbar de target/focus si ya marco "Interrupted"
-	local bar = TFBar(dstGUID)
-	if bar and bar.spInterrupted and cfg.showInterrupter and srcName then
-		local t = _G[bar:GetName() .. "Text"]
-		if t then t:SetText(INTERRUPTED .. ": " .. srcName) end
+	if not cfg.tfCast then return end
+	local now = GetTime()
+	for bar, state in pairs(tfBars) do
+		if state.guid == dstGUID and UnitGUID(state.unit) == dstGUID
+			and (not state.stopped or now - state.stopped < 0.3)
+			and (not interruptedSpell or state.spell == interruptedSpell) then
+			state.who, state.untilTime = srcName, now + cfg.castInterruptHold
+			PaintInterrupt(bar, state)
+		end
 	end
 end
 
@@ -2289,7 +2278,7 @@ local function OnPlateShow(plate)
 	sp.curOff = 0
 	sp.casting = false
 	sp.auraDirty = true
-	sp.intUntil, sp.successEnd = nil, nil
+	sp.intUntil, sp.castHidAt = nil, nil
 	sp.nameStr, sp.lvlStr, sp.cr, sp.castNI = nil, nil, nil, nil
 	sp.noCast, sp.cloneFaded = nil, nil
 	sp:SetAlpha(1)
@@ -2552,49 +2541,45 @@ function SP.Refresh()
 end
 
 -------------------------- TARGET / FOCUS ---------------------------
--- me engancho a los castbars de Blizzard de target y focus (despues de
--- que Blizzard los actualice) para dejarlos en rojo con "Interrupted: fulano"
--- y pintar distinto los casts que no se pueden cortar
-local tfValue = {}
 function SP.SetupTargetFocus()
 	if not CastingBarFrame_OnEvent then return end
-	local bars = {}
-	if TargetFrameSpellBar then bars[TargetFrameSpellBar] = "target" end
-	if FocusFrameSpellBar then bars[FocusFrameSpellBar] = "focus" end
+	if TargetFrameSpellBar then tfBars[TargetFrameSpellBar] = { unit = "target" } end
+	if FocusFrameSpellBar then tfBars[FocusFrameSpellBar] = { unit = "focus" } end
 
-	-- guardo por donde iba, porque Blizzard la llena entera al cortarla
+	-- Blizzard llena la barra al cortar. Guardamos por dónde iba.
 	local watcher = CreateFrame("Frame")
 	watcher:SetScript("OnUpdate", function()
-		for bar in pairs(bars) do
-			if bar.casting or bar.channeling then tfValue[bar] = bar:GetValue() end
+		if not cfg.tfCast then return end
+		for bar, state in pairs(tfBars) do
+			if bar.casting or bar.channeling then state.value = bar:GetValue() end
 		end
 	end)
 
-	hooksecurefunc("CastingBarFrame_OnEvent", function(self, event, unit)
-		local u = bars[self]
-		if not u or not cfg.tfCast then return end
-		if unit and unit ~= u and event ~= "PLAYER_TARGET_CHANGED" and event ~= "PLAYER_FOCUS_CHANGED" then return end
-		local text = _G[self:GetName() .. "Text"]
-		if event == "UNIT_SPELLCAST_INTERRUPTED" then
-			if tfValue[self] then self:SetValue(tfValue[self]) end
-			local c = cfg.castInterruptColor
-			self:SetStatusBarColor(c[1], c[2], c[3])
-			self.holdTime = GetTime() + cfg.castInterruptHold
-			self.spInterrupted = true
-			local who = cfg.showInterrupter and RecentInterrupter(UnitGUID(u))
-			if text then text:SetText(who and (INTERRUPTED .. ": " .. who) or INTERRUPTED) end
-		elseif event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START"
-			or event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE"
-			or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED" then
-			self.spInterrupted = nil
-			local name, _, _, _, _, _, _, _, ni = UnitCastingInfo(u)
-			if not name then
-				local _
-				name, _, _, _, _, _, _, ni = UnitChannelInfo(u)
+	hooksecurefunc("CastingBarFrame_OnEvent", function(bar, event, unit)
+		local state = tfBars[bar]
+		if not state or not cfg.tfCast then return end
+		local u = state.unit
+		local changed = (u == "target" and event == "PLAYER_TARGET_CHANGED")
+			or (u == "focus" and event == "PLAYER_FOCUS_CHANGED")
+		if unit and unit ~= u and not changed then return end
+		if event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
+			or event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
+			if not state.guid or state.guid ~= UnitGUID(u) then return end
+			state.stopped = GetTime()
+			if state.untilTime and state.untilTime > state.stopped then
+				PaintInterrupt(bar, state)
+			else
+				bar:Hide()
 			end
+		elseif changed or event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START"
+			or event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
+			local name, _, _, _, _, _, _, _, ni = UnitCastingInfo(u)
+			if not name then name, _, _, _, _, _, _, ni = UnitChannelInfo(u) end
+			state.spell, state.guid = name, name and UnitGUID(u)
+			state.stopped, state.untilTime, state.who, state.value = nil, nil, nil, nil
 			if name and ni then
 				local c = cfg.castNoInterruptColor
-				self:SetStatusBarColor(c[1], c[2], c[3])
+				bar:SetStatusBarColor(c[1], c[2], c[3])
 			end
 		end
 	end)
@@ -2605,7 +2590,7 @@ SP.UNIT_EVENTS = {
 	UNIT_HEALTH = true, UNIT_MAXHEALTH = true, UNIT_LEVEL = true, UNIT_NAME_UPDATE = true,
 	UNIT_FACTION = true, UNIT_FLAGS = true, UNIT_THREAT_LIST_UPDATE = true,
 	UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_FAILED = true,
-	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_DELAYED = true, UNIT_SPELLCAST_SUCCEEDED = true,
+	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_DELAYED = true,
 	UNIT_SPELLCAST_CHANNEL_START = true, UNIT_SPELLCAST_CHANNEL_UPDATE = true,
 	UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_INTERRUPTIBLE = true,
 	UNIT_SPELLCAST_NOT_INTERRUPTIBLE = true, UNIT_AURA = true,
@@ -2641,7 +2626,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
 	end
 	local t0 = clock()
 	local b0 = perf.built
-	OnEvent(self, event, arg1, ...)
+	OnEvent(self, event, arg1)
 	local cost = clock() - t0
 	if cost > perf.evMax then
 		perf.evMax = cost
@@ -2653,7 +2638,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
 	end
 end)
 
-function OnEvent(self, event, arg1, arg2)
+function OnEvent(self, event, arg1)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= addonName then return end
 		HemsworkPlatesDB = HemsworkPlatesDB or {}
@@ -2828,21 +2813,7 @@ function OnEvent(self, event, arg1, arg2)
 		local plate = PlateForUnit(arg1)
 		if plate then
 			dirty[plate] = true
-			if event == "UNIT_AURA" then
-				plate.sp.auraDirty = true
-			elseif event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START" then
-				plate.sp.successEnd = nil
-			elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-				local sp = plate.sp
-				local cb = sp.cast
-				-- Que un instantáneo no nos pinte de verde el cast anterior.
-				if cb.hybrid and cfg.castSuccess and sp.casting and not sp.castChannel and not sp.intUntil
-					and cb:IsShown() and cb.lastSpell and cb.lastSpell == arg2 then
-					sp.successEnd = GetTime() + cfg.castSuccessHold
-				end
-			elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
-				SP.ShowInterrupt(plate, RecentInterrupter(plate.spGUID))
-			end
+			if event == "UNIT_AURA" then plate.sp.auraDirty = true end
 		end
 	elseif SP.GLOBAL_EVENTS[event] then
 		MarkAll()

@@ -39,7 +39,7 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 **Castbar**
 - Blizzard's silver castbar border, gold fill, spark and spell icon.
 - Optional spell name and remaining time, with their own font size.
-- **Interrupted casts** freeze in red showing **"Interrupted: who"** (nameplates, target frame and focus frame).
+- The bar disappears when a cast finishes or you cancel it. Only an interrupt confirmed by the combat log shows **Interrupted** in red on nameplates, target and focus.
 - **Uninterruptible casts** get their own style: silver fill, Blizzard shield border and grey icon.
 
 **Important debuffs**
@@ -155,7 +155,7 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 **Castbar**
 - Marco plateado de Blizzard, relleno dorado, chispa e icono del hechizo.
 - Nombre del hechizo y tiempo restante opcionales, con su propio tamaño de letra.
-- **Casts interrumpidos**: la barra se queda parada en rojo con **"Interrupted: quién"** (placas, marco del target y del focus).
+- Si terminás el cast o lo cancelás, la barra desaparece de una. Solo sale **Interrupted** en rojo si el registro de combate confirma que otro hechizo te cortó el cast.
 - **Casts no interrumpibles** con estilo propio: relleno plateado, escudo de Blizzard e icono en gris.
 
 **Debuffs importantes**
