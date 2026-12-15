@@ -11,16 +11,7 @@ local widgets = {}
 local uid = 0
 local function UName() uid = uid + 1; return "HemsworkPlatesW" .. uid end
 local UpdateDeps
-local lastLanguage
 local function Apply()
-	-- el idioma pide /reload porque los textos del panel se crean una sola vez
-	if SP.cfg.language ~= lastLanguage then
-		if lastLanguage ~= nil then
-			SP.UpdateLanguage()
-			DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffHemsworkPlates:|r " .. T("Haz /reload para cambiar el idioma de todo el panel."))
-		end
-		lastLanguage = SP.cfg.language
-	end
 	SP.Refresh()
 	UpdateDeps()
 end
@@ -526,7 +517,7 @@ local function NewLayout(page, flat)
 			if self.open then
 				fs:SetText("-  " .. T("Menos opciones"))
 			else
-				fs:SetText("+  " .. string.format(T("Mas opciones (%d)"), self.count))
+				fs:SetText("+  " .. string.format(T("Más opciones (%d)"), self.count))
 			end
 		end
 		r:SetScript("OnClick", function()
@@ -591,8 +582,7 @@ local function TextureOptions()
 end
 
 local function ShapeOptions()
-	return { { T("Clasico WotLK"), "classic" }, { T("Por defecto de WotLK Classic"), "modern" }, { T("Antiguo (Blizzard)"), "old" },
-		{ T("Moderno WotLK Style"), "modernThin" } }
+	return { { T("Clásico WotLK"), "classic" }, { T("Moderno WotLK Style"), "modernThin" } }
 end
 
 local function IconBorderOptions()
@@ -602,7 +592,7 @@ end
 local function HealthFormatOptions()
 	return {
 		{ T("Porcentaje (85%)"), 1 }, { T("Porcentaje 1 dec. (85.3%)"), 2 }, { T("Actual (12.5k)"), 3 },
-		{ T("Actual / Max"), 4 }, { T("Actual (Porc.)"), 5 }, { T("Deficit (-2.1k)"), 6 },
+		{ T("Actual / Max"), 4 }, { T("Actual (Porc.)"), 5 }, { T("Déficit (-2.1k)"), 6 },
 	}
 end
 
@@ -612,10 +602,6 @@ end
 
 local function BarlessOptions()
 	return { { T("Desactivado"), 0 }, { T("Solo PNJs"), 1 }, { T("Solo jugadores"), 2 }, { T("Jugadores y PNJs"), 3 } }
-end
-
-local function LanguageOptions()
-	return { { T("Automatico"), "auto" }, { "Español", "es" }, { "English", "en" } }
 end
 
 local function NpcModeOptions()
@@ -631,33 +617,28 @@ local CLASS_ORDER = { "WARRIOR", "PALADIN", "DEATHKNIGHT", "DRUID", "HUNTER", "M
 
 local function BuildPlatePage(L)
 	L:Title(T("Placa"))
-	L:Header(T("Estilo y tamano"))
+	L:Header(T("Estilo y tamaño"))
 	local shape = L:Dropdown(T("Forma de las barras"), "shape", ShapeOptions)
-	local cast = L:Dropdown(T("Estilo del castbar"), "castStyle", function()
-		return { { T("Clasico WotLK"), "classic" }, { T("WotLK Classic (borde Refined)"), "hybrid" } }
+	local cast = L:Dropdown(T("Estilo de lanzamiento"), "castStyle", function()
+		return { { T("Clásico WotLK"), "classic" }, { T("WotLK Classic (borde Refined)"), "hybrid" } }
 	end)
 	shape.onPick = function(value)
 		if value == "modernThin" then SP.cfg.castStyle = "hybrid"; cast:Refresh() end
 	end
 	-- Como solo quedó la fina, acá basta con el nombre.
 	local corners = NewRow(L.cur, L.y)
-	corners.label:SetText(T("Esquinas de Modern"))
+	corners.label:SetText(T("Esquinas de Moderno"))
 	local value = corners:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	value:SetPoint("RIGHT", -16, 0)
 	value:SetText(T("WotLK Classic fino"))
-	AddIndex(L, T("Esquinas de Modern"), T("WotLK Classic fino"), L.y, "row")
+	AddIndex(L, T("Esquinas de Moderno"), T("WotLK Classic fino"), L.y, "row")
 	L.y = L.y - ROW_H
 	Dep(corners, Thin)
-	local classic = function() return SP.cfg.shape == "modern" end
-	Dep(L:Slider(T("Grosor del borde (WotLK Classic)"), "classicBorder", 1, 8, 1, nil,
-		"Solo en el estilo Por defecto de WotLK Classic. El borde envuelve la barra y el nivel."), classic)
-	Dep(L:Slider(T("Brillo de la barra (WotLK Classic)"), "classicBright", 0.4, 1, 0.02, "pct",
-		"Solo en el estilo Por defecto de WotLK Classic. Mas bajo = color de clase mas oscuro."), classic)
 	L:Slider(T("Escala"), "scale", 0.5, 2, 0.05, "%.2f")
 	L:Slider(T("Ancho"), "width", 60, 200, 1)
 	L:Slider(T("Alto de barra"), "height", 4, 24, 0.5, "%.1f")
 	L:Check(T("Centrar sobre la cabeza"), "centerPlate",
-		"La mitad de la barra queda justo encima de la cabeza del personaje. Desactivalo para moverla en horizontal a mano.")
+		"La mitad de la barra queda justo encima de la cabeza del personaje. Desactívalo para moverla en horizontal a mano.")
 	L:Slider(T("Mover vertical (Y)"), "offsetY", -100, 100, 1)
 	L:More()
 	L:Dropdown(T("Textura de la barra"), "texture", TextureOptions)
@@ -666,8 +647,8 @@ local function BuildPlatePage(L)
 	Dep(L:Slider(T("Intensidad del brillo"), "enHlAlpha", 0, 1, 0.05, "pct"), function() return Thin() and SP.cfg.enHighlight end)
 	Dep(L:Color(T("Color del brillo"), "enHlColor"), function() return Thin() and SP.cfg.enHighlight end)
 	Dep(L:Slider(T("Mover horizontal (X)"), "offsetX", -100, 100, 1), function() return not SP.cfg.centerPlate end)
-	L:Check(T("Pixel perfect (bordes nitidos)"), "pixelPerfect",
-		"Ajusta tamanos y posiciones a pixeles exactos de tu pantalla para que los bordes se vean nitidos.")
+	L:Check(T("Ajustar bordes a los píxeles"), "pixelPerfect",
+		"Ajusta tamaños y posiciones a píxeles exactos de tu pantalla para que los bordes se vean nítidos.")
 
 	L:Header(T("Texto"))
 	L:Check(T("Mostrar nombre"), "showName")
@@ -675,97 +656,97 @@ local function BuildPlatePage(L)
 	local function level() return Thin() and SP.cfg.showLevel end
 	Dep(L:Slider(T("Mover nivel X"), "levelX", -40, 40, 1), level)
 	Dep(L:Slider(T("Mover nivel Y"), "levelY", -40, 40, 1), level)
-	L:Slider(T("Tamano de texto"), "fontSize", 6, 20, 1)
+	L:Slider(T("Tamaño de texto"), "fontSize", 6, 20, 1)
 	L:Dropdown(T("Fuente"), "font", FontOptions)
 	L:Check(T("Mostrar texto de vida"), "showHealthText")
-	L:Check(T("Ocultar el nivel maximo"), "hideMaxLevel", "No muestra el nivel cuando es el maximo (80). Los demas niveles salen igual.")
+	L:Check(T("Ocultar el nivel máximo"), "hideMaxLevel", "No muestra el nivel cuando es el máximo (80). Los demás niveles salen igual.")
 	L:More()
 	L:Dropdown(T("Contorno"), "fontOutline", OutlineOptions)
-	L:Edit(T("Ruta de fuente personalizada (Enter)"), "font", "Ruta de un archivo .ttf, por ejemplo Interface\\AddOns\\MiFuente\\fuente.ttf")
+	L:Edit(T("Ruta de fuente personalizada (Intro)"), "font", "Ruta de un archivo .ttf, por ejemplo Interface\\AddOns\\MiFuente\\fuente.ttf")
 	Dep(L:Dropdown(T("Formato del texto de vida"), "healthFormat", HealthFormatOptions), On("showHealthText"))
-	Dep(L:Check(T("Ocultar texto con vida al maximo"), "healthHideMax"), On("showHealthText"))
+	Dep(L:Check(T("Ocultar texto con vida al máximo"), "healthHideMax"), On("showHealthText"))
 	Dep(L:Slider(T("Mover nombre X"), "nameX", -60, 60, 1, nil, "Con 0 el nombre queda en el centro exacto de la barra."), On("showName"))
 	Dep(L:Slider(T("Mover nombre Y"), "nameY", -40, 40, 1), On("showName"))
 	Dep(L:Slider(T("Ancho del nombre"), "nameWidth", 50, 250, 1, nil,
-		"Ancho maximo del nombre: si no cabe se recorta con ... para que vaya siempre en una sola fila."), On("showName"))
-	Dep(L:Slider(T("Tamano del nivel"), "levelFontSize", 6, 30, 1, nil,
-		"Tamano de letra del nivel (el numero junto a la barra, por ejemplo 80)."), On("showLevel"))
-	Dep(L:Slider(T("Tamano de la calavera"), "bossIconSize", 8, 30, 1, nil,
-		"Calavera de Blizzard que sustituye al nivel ?? en jefes y elites sin nivel."), On("showLevel"))
+		"Ancho máximo del nombre: si no cabe se recorta con ... para que vaya siempre en una sola fila."), On("showName"))
+	Dep(L:Slider(T("Tamaño del nivel"), "levelFontSize", 6, 30, 1, nil,
+		"Tamaño de letra del nivel (el número junto a la barra, por ejemplo 80)."), On("showLevel"))
+	Dep(L:Slider(T("Tamaño de la calavera"), "bossIconSize", 8, 30, 1, nil,
+		"Calavera de Blizzard que sustituye al nivel ?? en jefes y élites sin nivel."), On("showLevel"))
 
 	L:Header(T("Efectos"))
 	L:Check(T("Sombra suave"), "shadow",
-		"Halo oscuro difuminado alrededor de la barra para separarla del fondo. No se usa en el estilo Antiguo (marco dorado).")
-	L:Check(T("Rastro de dano"), "healthTrail",
-		"Al perder vida queda un momento un trozo claro que se encoge hasta el valor nuevo: se ve cuanto dano acaba de recibir.")
-	L:Check(T("Modificar opacidad sin target"), "modNonTargetAlpha",
-		"Sustituye la opacidad del juego en las placas que no son tu target (solo cuando tienes un target). Desactivado: se usa la del juego.")
-	Dep(L:Slider(T("Opacidad sin target"), "nonTargetAlpha", 0, 0.99, 0.01, "pct",
+		"Halo oscuro difuminado alrededor de la barra para separarla del fondo.")
+	L:Check(T("Rastro de daño"), "healthTrail",
+		"Al perder vida queda un momento un trozo claro que se encoge hasta el valor nuevo: se ve cuanto daño acaba de recibir.")
+	L:Check(T("Ajustar opacidad sin seleccionar"), "modNonTargetAlpha",
+		"Sustituye la opacidad del juego en las placas que no son tu objetivo (solo cuando tienes un objetivo). Desactivado: se usa la del juego.")
+	Dep(L:Slider(T("Opacidad sin seleccionar"), "nonTargetAlpha", 0, 0.99, 0.01, "pct",
 		"De 0% (invisibles) a 99% (casi sin transparencia). Puedes escribir el valor exacto."), On("modNonTargetAlpha"))
-	L:Check(T("Aviso de ejecucion"), "execute",
+	L:Check(T("Aviso de ejecución"), "execute",
 		"La barra del rival cambia de color cuando su vida baja del porcentaje que elijas.")
 	L:More()
-	Dep(L:Slider(T("Tamano de la sombra"), "shadowSize", 1, 10, 1), On("shadow"))
+	Dep(L:Slider(T("Tamaño de la sombra"), "shadowSize", 1, 10, 1), On("shadow"))
 	Dep(L:Slider(T("Intensidad de la sombra"), "shadowAlpha", 0.1, 1, 0.05, "pct"), On("shadow"))
-	Dep(L:Slider(T("Ejecucion por debajo de (%)"), "executePct", 5, 50, 1), On("execute"))
-	Dep(L:Color(T("Color de ejecucion"), "executeColor"), On("execute"))
+	Dep(L:Slider(T("Ejecución por debajo de (%)"), "executePct", 5, 50, 1), On("execute"))
+	Dep(L:Color(T("Color de ejecución"), "executeColor"), On("execute"))
 
 	L:Header(T("PNJs a ocultar o atenuar"))
 	L:Check(T("Ocultar o atenuar PNJs de una lista"), "npcFilter",
-		"Para bichos que estorban: serpientes de trampa, espiritus, necrofagos... Se escriben por su nombre.")
-	Dep(L:Dropdown(T("Que hacer con ellos"), "npcFilterMode", NpcModeOptions), On("npcFilter"))
+		"Para bichos que estorban: serpientes de trampa, espíritus, necrófagos... Se escriben por su nombre.")
+	Dep(L:Dropdown(T("Qué hacer con ellos"), "npcFilterMode", NpcModeOptions), On("npcFilter"))
 	L:More()
 	Dep(L:Edit(T("Nombres (separados por comas)"), "npcFilterList",
-		"Nombres exactos de los PNJs, separados por comas, tal y como salen en tu cliente. Pulsa Enter para guardar."), On("npcFilter"))
+		"Nombres exactos de los PNJs, separados por comas, tal y como salen en tu cliente. Pulsá Intro para guardar."), On("npcFilter"))
 	Dep(L:Slider(T("Opacidad de los atenuados"), "npcFadeAlpha", 0, 0.9, 0.05, "pct"),
 		function() return SP.cfg.npcFilter and SP.cfg.npcFilterMode == "fade" end)
 end
 
 local function BuildCastPage(L)
 	local cast = On("showCast")
-	L:Title(T("Castbar"))
-	L:Header(T("Castbar"))
-	L:Check(T("Mostrar cast bar"), "showCast")
+	L:Title(T("Lanzamiento"))
+	L:Header(T("Lanzamiento"))
+	L:Check(T("Mostrar barra de lanzamiento"), "showCast")
 	Dep(L:Check(T("Icono del hechizo"), "showCastIcon"), cast)
-	Dep(L:Check(T("Nombre del hechizo en el cast"), "showCastText"), cast)
-	Dep(L:Check(T("Tiempo restante del cast"), "showCastTime"), cast)
-	Dep(L:Check(T("Chispa en el cast"), "castSpark", "Linea brillante en el borde del relleno, como en la barra de Blizzard."), function() return cast() and not Hybrid() end)
+	Dep(L:Check(T("Nombre del hechizo"), "showCastText"), cast)
+	Dep(L:Check(T("Tiempo restante"), "showCastTime"), cast)
+	Dep(L:Check(T("Chispa durante el lanzamiento"), "castSpark", "Línea brillante en el borde del relleno, como en la barra de Blizzard."), function() return cast() and not Hybrid() end)
 	Dep(L:Check(T("Chispa en WotLK Classic"), "castSparkHybrid"), function() return cast() and Hybrid() end)
-	Dep(L:Slider(T("Alto cast bar"), "castHeight", 4, 24, 1), cast)
-	Dep(L:Slider(T("Tamano texto del cast"), "castFontSize", 5, 16, 1), cast)
+	Dep(L:Slider(T("Alto de la barra"), "castHeight", 4, 24, 1), cast)
+	Dep(L:Slider(T("Tamaño del texto del hechizo"), "castFontSize", 5, 16, 1), cast)
 	L:More()
 	local function refined() return cast() and Hybrid() end
 	local function icon() return refined() and SP.cfg.showCastIcon end
 	Dep(L:Check(T("Resaltar canalizados"), "castChannelGreen"), refined)
 	Dep(L:Color(T("Color del canalizado"), "castChannelColor"), function() return refined() and SP.cfg.castChannelGreen end)
-	Dep(L:Slider(T("Mover cast bar izquierda/derecha"), "castX", -100, 100, 1), refined)
-	Dep(L:Dropdown(T("Textura del cast bar"), "castTexture", TextureOptions), refined)
-	Dep(L:Slider(T("Mover icono del cast X"), "castIconX", -100, 100, 1), icon)
-	Dep(L:Slider(T("Escala del icono del cast"), "castIconScale", 0.3, 3, 0.05, "%.2f"), icon)
-	Dep(L:Dropdown(T("Marco del icono del cast"), "castIconFrame", function()
-		return { { T("Segun el borde de iconos"), "auto" }, { "Blizzard", "blizzard" } }
+	Dep(L:Slider(T("Mover barra a los lados"), "castX", -100, 100, 1), refined)
+	Dep(L:Dropdown(T("Textura de lanzamiento"), "castTexture", TextureOptions), refined)
+	Dep(L:Slider(T("Mover icono del hechizo X"), "castIconX", -100, 100, 1), icon)
+	Dep(L:Slider(T("Escala del icono del hechizo"), "castIconScale", 0.3, 3, 0.05, "%.2f"), icon)
+	Dep(L:Dropdown(T("Marco del icono del hechizo"), "castIconFrame", function()
+		return { { T("Según el borde de iconos"), "auto" }, { "Blizzard", "blizzard" } }
 	end), icon)
-	Dep(L:Check(T("Usar tinte en el icono del cast"), "castIconTintOn"), icon)
-	Dep(L:Color(T("Tinte del icono del cast"), "castIconTint"), function() return icon() and SP.cfg.castIconTintOn end)
-	Dep(L:Slider(T("Ancho cast bar"), "castWidth", -60, 120, 1, nil, "Ancho extra del castbar (se suma a la derecha). Con 0 queda el ancho original."), cast)
-	Dep(L:Slider(T("Mover cast bar arriba/abajo"), "castY", -40, 40, 1, nil, "Positivo sube el castbar, negativo lo baja. Con 0 queda en su posicion original."), cast)
+	Dep(L:Check(T("Teñir el icono del hechizo"), "castIconTintOn"), icon)
+	Dep(L:Color(T("Tinte del icono del hechizo"), "castIconTint"), function() return icon() and SP.cfg.castIconTintOn end)
+	Dep(L:Slider(T("Ancho de la barra"), "castWidth", -60, 120, 1, nil, "Ancho adicional de la barra de lanzamiento hacia la derecha. Con 0 conserva el ancho original."), cast)
+	Dep(L:Slider(T("Mover barra arriba o abajo"), "castY", -40, 40, 1, nil, "Un valor positivo sube la barra de lanzamiento y uno negativo la baja. Con 0 vuelve a su posición original."), cast)
 
 	L:Header(T("Interrupciones"))
-	Dep(L:Check(T("Mostrar quien corto el cast"), "showInterrupter"), cast)
-	Dep(L:Slider(T("Tiempo de 'Interrupted' (s)"), "castInterruptHold", 0.3, 3, 0.1, "%.1f",
-		"Cuanto tiempo se queda la barra parada en rojo al cortar un cast."), cast)
+	Dep(L:Check(T("Mostrar quién interrumpió el hechizo"), "showInterrupter"), cast)
+	Dep(L:Slider(T("Duración de «Interrumpido» (s)"), "castInterruptHold", 0.3, 3, 0.1, "%.1f",
+		"Cuánto dura la barra en rojo al interrumpir un hechizo."), cast)
 	L:More()
-	L:Check(T("Estilo de cast en target y focus"), "tfCast",
-		"Aplica el rojo de 'Interrupted' y el color de no interrumpible a los castbars de los marcos de target y focus.")
+	L:Check(T("Aplicar al objetivo y al foco"), "tfCast",
+		"Aplica los colores de interrupción y de hechizos no interrumpibles a las barras del objetivo y del foco.")
 
-	L:Header(T("Casts importantes"))
-	L:Check(T("Resaltar casts importantes"), "castEmph",
-		"Los hechizos de la lista (CC, curas grandes, Chaos Bolt...) salen con otro color, un brillo y el icono mas grande.")
-	Dep(L:Color(T("Color de los casts importantes"), "castEmphColor"), On("castEmph"))
+	L:Header(T("Hechizos importantes"))
+	L:Check(T("Resaltar hechizos importantes"), "castEmph",
+		"Los hechizos de la lista (CC, curas grandes, Descarga de caos...) salen con otro color, un brillo y el icono más grande.")
+	Dep(L:Color(T("Color de hechizos importantes"), "castEmphColor"), On("castEmph"))
 	L:More()
-	Dep(L:Check(T("Icono mas grande"), "castEmphIcon"), On("castEmph"))
+	Dep(L:Check(T("Icono más grande"), "castEmphIcon"), On("castEmph"))
 	Dep(L:Edit(T("Hechizos (nombres o IDs, con comas)"), "castEmphList",
-		"Vacio = la lista por defecto: Polymorph, Fear, Cyclone, Seduction, Mind Control, Holy Light, Greater Heal, Chain Heal, Chaos Bolt... Pulsa Enter para guardar."), On("castEmph"))
+		"En blanco se usa la lista predeterminada de hechizos, como Polimorfia, Miedo y Ciclón. Pulsá Intro para guardar."), On("castEmph"))
 end
 
 local function BuildColorsPage(L)
@@ -781,58 +762,56 @@ local function BuildColorsPage(L)
 		Dep(sw, On("classColorPlayers"))
 	end
 
-	L:Header(T("Reaccion"))
+	L:Header(T("Reacción"))
 	L:Color(T("Hostil"), "hostileColor")
 	L:Color(T("Neutral"), "neutralColor")
 	L:Color(T("Amistoso"), "friendlyColor")
-	L:Color(T("Tapeado por otro"), "tappedColor")
+	L:Color(T("Marcado por otro jugador"), "tappedColor")
 
 	L:Header(T("Barra y texto"))
 	L:Color(T("Fondo de barra"), "bgColor")
-	Dep(L:Color(T("Fondo del castbar"), "castBgColor"), Hybrid)
-	Dep(L:Slider(T("Oscuridad del fondo del castbar"), "castBgAlpha", 0, 1, 0.01, "pct"), Hybrid)
+	Dep(L:Color(T("Fondo de la barra de lanzamiento"), "castBgColor"), Hybrid)
+	Dep(L:Slider(T("Oscuridad del fondo de lanzamiento"), "castBgAlpha", 0, 1, 0.01, "pct"), Hybrid)
 	L:Slider(T("Oscuridad del fondo de barra"), "bgAlpha", 0, 1, 0.01, "pct",
-		"Opacidad del interior de las barras (la parte vacia). 100% = fondo totalmente oscuro; baja el valor para verlo mas transparente.")
+		"Opacidad del interior de las barras (la parte vacía). 100% = fondo totalmente oscuro; baja el valor para verlo más transparente.")
 	L:Color(T("Color del texto"), "textColor")
 
-	L:Header(T("Colores del cast"))
-	L:Color(T("Color de cast bar"), "castColor")
-	L:Color(T("Cast no interrumpible"), "castNoInterruptColor")
-	L:Color(T("Cast interrumpido"), "castInterruptColor")
+	L:Header(T("Colores de lanzamiento"))
+	L:Color(T("Color de la barra de lanzamiento"), "castColor")
+	L:Color(T("Hechizo no interrumpible"), "castNoInterruptColor")
+	L:Color(T("Hechizo interrumpido"), "castInterruptColor")
 
 	L:Header(T("Tinte de borde"))
 	L:Note(T("Es un tinte, no un color normal: blanco deja el borde original; gris oscuro o negro lo oscurece."))
 	L:More()
-	Dep(L:Color(T("Tinte de borde"), "borderTint", "Marco dorado de la barra de vida. Solo en el estilo Antiguo (Blizzard)."),
-		function() return SP.cfg.shape == "old" end)
-	Dep(L:Color(T("Tinte de Modern"), "styleTint"), Thin)
+	Dep(L:Color(T("Tinte de Moderno"), "styleTint"), Thin)
 	Dep(L:Color(T("Tinte del borde Refined"), "castHybridTint"), Hybrid)
-	Dep(L:Color(T("Tinte de borde del cast"), "castBorderTint"), function() return not Hybrid() end)
+	Dep(L:Color(T("Tinte del borde de lanzamiento"), "castBorderTint"), function() return not Hybrid() end)
 	L:Color(T("Tinte de borde (no interrumpible)"), "castProtectedBorderTint")
 end
 
 local function BuildArenaPage(L)
 	local ids = function() return SP.cfg.arenaIDs or SP.cfg.partyIDs end
 	L:Title(T("Arena y grupo"))
-	L:Header(T("Numeros de arena"))
-	L:Check(T("Numeros de arena (enemigos)"), "arenaIDs", "Muestra 1-5 en cada rival de arena (en rojo).")
-	L:Check(T("Numeros de grupo (aliados)"), "partyIDs", "Muestra el numero de cada companero de arena (en verde).")
-	Dep(L:Dropdown(T("Posicion del numero de arena"), "arenaIDPos", ArenaIDPosOptions), ids)
-	Dep(L:Check(T("Spec junto al numero"), "arenaSpec",
-		"Pone la especializacion al lado del numero de arena (\"1 Holy\"). Necesita Gladius, que es quien la detecta."), ids)
-	L:Check(T("Atenuar las imagenes del mago"), "cloneFade",
-		"Las copias de Mirror Image salen sin numero ni cruz y mas transparentes, para ver de un vistazo cual es el mago de verdad.")
-	Dep(L:Slider(T("Opacidad de las imagenes"), "cloneAlpha", 0.1, 0.9, 0.05, "pct"), On("cloneFade"))
+	L:Header(T("Números de arena"))
+	L:Check(T("Números de arena (enemigos)"), "arenaIDs", "Muestra 1-5 en cada rival de arena (en rojo).")
+	L:Check(T("Números de grupo (aliados)"), "partyIDs", "Muestra el número de cada companero de arena (en verde).")
+	Dep(L:Dropdown(T("Posición del número de arena"), "arenaIDPos", ArenaIDPosOptions), ids)
+	Dep(L:Check(T("Especialización junto al número"), "arenaSpec",
+		"Muestra la especialización junto al número de arena (por ejemplo, 1 Sagrado). Requiere Gladius."), ids)
+	L:Check(T("Atenuar las imágenes del mago"), "cloneFade",
+		"Las copias de Imagen exacta salen sin número ni cruz y más transparentes, para ver de un vistazo cual es el mago de verdad.")
+	Dep(L:Slider(T("Opacidad de las imágenes"), "cloneAlpha", 0.1, 0.9, 0.05, "pct"), On("cloneFade"))
 
 	L:Header(T("Sanadores"))
-	L:Note(T("Cruz verde junto al nombre de los healers. Se detectan por sus hechizos (Holy Shock, Penance, Riptide, Swiftmend...) y, si usas Gladius, tambien por su deteccion de especializacion."))
+	L:Note(T("Cruz verde junto al nombre de los sanadores. Se detectan por sus hechizos y, si usás Gladius, por su especialización."))
 	L:Check(T("Sanadores rivales"), "healerEnemy")
 	L:Check(T("Sanadores de tu grupo"), "healerParty")
 	L:More()
-	Dep(L:Slider(T("Tamano (rivales)"), "healerEnemySize", 10, 40, 1), On("healerEnemy"))
+	Dep(L:Slider(T("Tamaño (rivales)"), "healerEnemySize", 10, 40, 1), On("healerEnemy"))
 	Dep(L:Slider(T("Mover X (rivales)"), "healerEnemyX", -100, 100, 1, nil, "Positivo a la derecha, negativo a la izquierda."), On("healerEnemy"))
 	Dep(L:Slider(T("Mover Y (rivales)"), "healerEnemyY", -60, 60, 1, nil, "Positivo sube, negativo baja."), On("healerEnemy"))
-	Dep(L:Slider(T("Tamano (grupo)"), "healerPartySize", 10, 40, 1), On("healerParty"))
+	Dep(L:Slider(T("Tamaño (grupo)"), "healerPartySize", 10, 40, 1), On("healerParty"))
 	Dep(L:Slider(T("Mover X (grupo)"), "healerPartyX", -100, 100, 1, nil, "Positivo a la derecha, negativo a la izquierda."), On("healerParty"))
 	Dep(L:Slider(T("Mover Y (grupo)"), "healerPartyY", -60, 60, 1, nil, "Positivo sube, negativo baja."), On("healerParty"))
 
@@ -840,66 +819,64 @@ local function BuildArenaPage(L)
 	L:Check(T("Aliados con color de clase"), "friendlyClassColor",
 		"Desmarcado: tus aliados salen en un color fijo (azul) para no confundirlos con los enemigos.")
 	Dep(L:Color(T("Color de jugadores aliados"), "friendlyPlayerColor"), function() return not SP.cfg.friendlyClassColor end)
-	L:Slider(T("Tamano de aliados"), "friendlyScale", 0.5, 1.5, 0.05, "%.2f")
+	L:Slider(T("Tamaño de aliados"), "friendlyScale", 0.5, 1.5, 0.05, "%.2f")
 	L:Dropdown(T("Solo nombre en arenas"), "barlessArena", BarlessOptions,
 		"Las placas amistosas muestran solo el nombre, sin barra.")
 	L:Dropdown(T("Solo nombre en campos de batalla"), "barlessBG", BarlessOptions)
 	L:More()
 	L:Dropdown(T("Solo nombre en mundo abierto"), "barlessWorld", BarlessOptions)
 	L:Dropdown(T("Solo nombre en mazmorras y bandas"), "barlessPvE", BarlessOptions)
-	L:Check(T("Barras normales en tu target"), "barlessExcludeTarget")
+	L:Check(T("Barras normales en tu objetivo"), "barlessExcludeTarget")
 
 	L:Header(T("Marca sobre tu grupo"))
 	L:Check(T("Marca sobre tu grupo"), "allyMarker",
-		"Tus companeros de grupo que salen sin barra llevan el icono de su clase encima y el nombre mas grande, con su color.")
+		"Tus compañeros de grupo que salen sin barra llevan el icono de su clase encima y el nombre más grande, con su color.")
 	L:More()
-	Dep(L:Slider(T("Tamano del icono de la marca"), "allyMarkerSize", 12, 40, 1), On("allyMarker"))
-	Dep(L:Slider(T("Tamano del nombre"), "allyNameSize", 8, 24, 1), On("allyMarker"))
+	Dep(L:Slider(T("Tamaño del icono de la marca"), "allyMarkerSize", 12, 40, 1), On("allyMarker"))
+	Dep(L:Slider(T("Tamaño del nombre"), "allyNameSize", 8, 24, 1), On("allyMarker"))
 
-	L:Header(T("Tu target"))
-	L:Slider(T("Escala del target"), "targetScale", 0.8, 2, 0.05, "%.2f")
+	L:Header(T("Tu objetivo"))
+	L:Slider(T("Escala del objetivo"), "targetScale", 0.8, 2, 0.05, "%.2f")
 	L:More()
-	L:Check(T("Mantener target en pantalla"), "clampTarget",
-		"Si la placa de tu target se sale por arriba de la pantalla, se queda pegada al borde superior.")
+	L:Check(T("Mantener objetivo en pantalla"), "clampTarget",
+		"Si la placa de tu objetivo se sale por arriba de la pantalla, se queda pegada al borde superior.")
 	Dep(L:Slider(T("Margen superior"), "clampMargin", 0, 150, 5), On("clampTarget"))
 
-	L:Header(T("Marca de target y focus"))
-	L:Check(T("Flecha sobre tu target"), "targetMark")
-	L:Check(T("Flecha sobre tu focus"), "focusMark")
+	L:Header(T("Marca de objetivo y foco"))
+	L:Check(T("Flecha sobre tu objetivo"), "targetMark")
+	L:Check(T("Flecha sobre tu foco"), "focusMark")
 	L:More()
-	Dep(L:Slider(T("Tamano de la flecha"), "markSize", 10, 40, 1), function() return SP.cfg.targetMark or SP.cfg.focusMark end)
-	Dep(L:Color(T("Color de la flecha del target"), "targetMarkColor"), On("targetMark"))
-	Dep(L:Color(T("Color de la flecha del focus"), "focusMarkColor"), On("focusMark"))
+	Dep(L:Slider(T("Tamaño de la flecha"), "markSize", 10, 40, 1), function() return SP.cfg.targetMark or SP.cfg.focusMark end)
+	Dep(L:Color(T("Color de la flecha del objetivo"), "targetMarkColor"), On("targetMark"))
+	Dep(L:Color(T("Color de la flecha del foco"), "focusMarkColor"), On("focusMark"))
 
-	L:Header(T("A quien apunta"))
+	L:Header(T("A quién apunta"))
 	L:Check(T("Nombre de su objetivo bajo la placa"), "targetText",
-		"Debajo de cada rival sale a quien tiene de target, con su color de clase (o \"A ti\" en rojo). En Warmane solo en arena, target y focus.")
+		"Debajo de cada rival sale a quién tiene de objetivo, con su color de clase (o \"A ti\" en rojo). En Warmane solo en arena, objetivo y foco.")
 	L:More()
-	Dep(L:Slider(T("Tamano del texto"), "targetTextSize", 6, 16, 1), On("targetText"))
+	Dep(L:Slider(T("Tamaño del texto"), "targetTextSize", 6, 16, 1), On("targetText"))
 
 	L:Header(T("Distancia"))
-	L:Check(T("Atenuar a los que estan lejos"), "rangeFade",
-		"Las placas de quien esta a mas de unos 28 metros se ven mas transparentes. En Warmane solo en arena, target y focus.")
+	L:Check(T("Atenuar a los que están lejos"), "rangeFade",
+		"Las placas de quien está a más de unos 28 metros se ven más transparentes. En Warmane solo en arena, objetivo y foco.")
 	L:More()
 	Dep(L:Slider(T("Opacidad de los lejanos"), "rangeAlpha", 0.1, 0.9, 0.05, "pct"), On("rangeFade"))
 end
 
 local function BuildAdvancedPage(L)
 	L:Title(T("Avanzado"))
-	L:Header(T("Idioma / Language"))
-	L:Dropdown(T("Idioma / Language"), "language", LanguageOptions, "Automatico: espanol si tu cliente esta en espanol, ingles en cualquier otro.")
 	L:Header(T("Apilado"))
 	L:Check(T("Apilar placas (evitar solapamiento)"), "stacking",
-		"Separa las placas que se solapan. El juego ya las separa por su cuenta; activalo solo si lo prefieres.")
-	Dep(L:Slider(T("Separacion"), "stackGap", 0, 10, 1), On("stacking"))
+		"Separa las placas que se solapan. El juego ya las separa por su cuenta; actívalo solo si lo prefieres.")
+	Dep(L:Slider(T("Separación"), "stackGap", 0, 10, 1), On("stacking"))
 	Dep(L:Slider(T("Velocidad de apilado"), "stackSpeed", 2, 30, 1), On("stacking"))
 	L:Header(T("Comandos"))
-	L:Note(T("Comandos: /hms abre las opciones, /hms setup el asistente y /hms test prueba los iconos en tu target."))
+	L:Note(T("Comandos: /hms abre las opciones, /hms setup el asistente y /hms test prueba los iconos en tu objetivo."))
 end
 
 -- debuffs importantes (lo que antes era la WA)
 local CAT_LABELS = {
-	immunities = "Inmunidades", cc = "Control (CC)", silence = "Silencios", roots = "Raices",
+	immunities = "Inmunidades", cc = "Control (CC)", silence = "Silencios", roots = "Raíces",
 	disarms = "Desarmes", defensives = "Defensivos", offensives = "Ofensivos", others = "Otros",
 }
 
@@ -915,32 +892,32 @@ local function BuildIconsPage(L)
 	L:Title(T("Iconos"))
 	L:Header(T("Icono de clase"))
 	L:Check(T("Icono de clase"), "classIcon", "Muestra el icono de la clase de los jugadores a la izquierda de la barra.")
-	Dep(L:Slider(T("Tamano del icono de clase"), "classIconSize", 10, 40, 1), On("classIcon"))
+	Dep(L:Slider(T("Tamaño del icono de clase"), "classIconSize", 10, 40, 1), On("classIcon"))
 	L:More()
-	Dep(L:Slider(T("Separacion del icono de clase"), "classIconGap", -10, 20, 1, nil,
+	Dep(L:Slider(T("Separación del icono de clase"), "classIconGap", -10, 20, 1, nil,
 		"0 = pegado a la placa. Positivo lo aparta, negativo lo mete sobre el borde."), On("classIcon"))
 
 	local deb = On("debuffs")
-	L:Header(T("Debuffs importantes"))
-	L:Check(T("Mostrar debuffs importantes"), "debuffs",
-		"Muestra en cada placa enemiga el aura mas importante segun su categoria y prioridad.")
-	Dep(L:Dropdown(T("Posicion"), "debuffPos", DebuffPosOptions), deb)
+	L:Header(T("Perjuicios importantes"))
+	L:Check(T("Mostrar perjuicios importantes"), "debuffs",
+		"Muestra en cada placa enemiga el aura más importante según su categoría y prioridad.")
+	Dep(L:Dropdown(T("Posición"), "debuffPos", DebuffPosOptions), deb)
 	Dep(L:Slider(T("Ancho del icono"), "debuffWidth", 10, 100, 1), deb)
 	Dep(L:Slider(T("Alto del icono"), "debuffHeight", 10, 100, 1), deb)
 	Dep(L:Check(T("Tiempo restante en el icono"), "debuffTimer"), deb)
-	Dep(L:Slider(T("Tamano del temporizador"), "debuffFontScale", 0.5, 2.5, 0.05, "%.2f"), deb)
-	Dep(L:Slider(T("Oscuridad del circulo"), "debuffSwipeAlpha", 0.1, 1, 0.05, "pct"), deb)
+	Dep(L:Slider(T("Tamaño del temporizador"), "debuffFontScale", 0.5, 2.5, 0.05, "%.2f"), deb)
+	Dep(L:Slider(T("Oscuridad del círculo"), "debuffSwipeAlpha", 0.1, 1, 0.05, "pct"), deb)
 	L:More()
 	Dep(L:Check(T("Solo en enemigos"), "debuffEnemyOnly"), deb)
 	Dep(L:Check(T("Solo en arena"), "debuffArenaOnly"), deb)
-	Dep(L:Check(T("Bloqueos de interrupcion (Pummel, Kick...)"), "debuffLockouts",
-		"Pummel, Shield Bash, Kick, etc. no dejan aura: se detectan en el registro de combate y se muestran como silencio."), deb)
+	Dep(L:Check(T("Bloqueos por interrupción"), "debuffLockouts",
+		"Zurrar, Azote de escudo y Patada no dejan aura. Se detectan en el registro de combate y se muestran como silencio."), deb)
 	Dep(L:Check(T("Borde con el color del tipo"), "debuffTypeBorder",
-		"El borde del icono toma el color de su categoria: CC morado, silencio azul, raiz marron, inmunidad dorado, defensivo verde, ofensivo rojo."), deb)
+		"El borde del icono toma el color de su categoría: CC morado, silencio azul, raíz marrón, inmunidad dorado, defensivo verde, ofensivo rojo."), deb)
 	Dep(L:Slider(T("Mover icono X"), "debuffX", -150, 150, 1, nil, "Positivo a la derecha, negativo a la izquierda."), deb)
 	Dep(L:Slider(T("Mover icono Y"), "debuffY", -100, 100, 1, nil, "Positivo sube, negativo baja."), deb)
 	for i, cat in ipairs(SP.DEBUFF_CATS or {}) do
-		Dep(L:Toggle(string.format(T("Categoria %d: %s"), i, T(CAT_LABELS[cat] or cat)),
+		Dep(L:Toggle(string.format(T("Categoría %d: %s"), i, T(CAT_LABELS[cat] or cat)),
 			function() return SP.cfg.debuffCats[cat] ~= false end,
 			function(v) SP.cfg.debuffCats[cat] = v end), deb)
 	end
@@ -948,8 +925,8 @@ local function BuildIconsPage(L)
 	local gcd = On("gcd")
 	L:Header(T("GCD de arena"))
 	L:Check(T("Mostrar GCD de enemigos de arena"), "gcd",
-		"Muestra el ultimo hechizo de cada rival de arena con un barrido que dura su GCD (clase, haste y procs instantaneos). Basado en NameplateArenaGCDs.")
-	Dep(L:Dropdown(T("Posicion"), "gcdPos", GCDPosOptions), gcd)
+		"Muestra el último hechizo de cada rival de arena y el tiempo de reutilización global (GCD).")
+	Dep(L:Dropdown(T("Posición"), "gcdPos", GCDPosOptions), gcd)
 	Dep(L:Slider(T("Ancho del icono"), "gcdWidth", 10, 100, 1), gcd)
 	Dep(L:Slider(T("Alto del icono"), "gcdHeight", 10, 100, 1), gcd)
 	Dep(L:Check(T("Tiempo restante en el icono"), "gcdTimer"), gcd)
@@ -959,22 +936,22 @@ local function BuildIconsPage(L)
 	Dep(L:Check(T("Invertir el barrido"), "gcdReverse"), gcd)
 	Dep(L:Check(T("Ocultar el barrido"), "gcdHideSweep"), gcd)
 	Dep(L:Slider(T("Opacidad del barrido"), "gcdAlpha", 0, 1, 0.05, "%.2f"), function() return SP.cfg.gcd and not SP.cfg.gcdHideSweep end)
-	Dep(L:Button(T("Probar en mi target (15 s)"), function() if SP.TestGCD then SP.TestGCD() end end), gcd)
+	Dep(L:Button(T("Probar en mi objetivo (15 s)"), function() if SP.TestGCD then SP.TestGCD() end end), gcd)
 
-	L:Header(T("Buffs para purgar"))
-	L:Check(T("Mostrar buffs para purgar"), "purgeBuffs",
-		"Los buffs magicos del rival (los que se pueden purgar o dispelear) salen como iconos con borde azul encima de su placa.")
+	L:Header(T("Beneficios para purgar"))
+	L:Check(T("Mostrar beneficios para purgar"), "purgeBuffs",
+		"Los beneficios mágicos que podés disipar aparecen con borde azul sobre la placa del rival.")
 	L:More()
-	Dep(L:Slider(T("Tamano de los iconos"), "purgeSize", 10, 32, 1), On("purgeBuffs"))
-	Dep(L:Slider(T("Cuantos como maximo"), "purgeMax", 1, 6, 1), On("purgeBuffs"))
+	Dep(L:Slider(T("Tamaño de los iconos"), "purgeSize", 10, 32, 1), On("purgeBuffs"))
+	Dep(L:Slider(T("Cantidad máxima"), "purgeMax", 1, 6, 1), On("purgeBuffs"))
 
 	L:Header(T("Fuera de combate"))
-	L:Check(T("Icono si el rival no esta en combate"), "combatIcon",
-		"Sale un icono de Sap encima de la placa de los jugadores rivales que no estan en combate.")
+	L:Check(T("Icono si el rival no está en combate"), "combatIcon",
+		"Aparece el icono de Porrazo sobre los rivales que están fuera de combate.")
 
 	L:Header(T("Borde de los iconos"))
 	L:Dropdown(T("Estilo del borde de iconos"), "iconBorder", IconBorderOptions,
-		"Borde de los iconos de debuffs, GCD, interrupciones y cast. Blizzard = el mismo marco de BigDebuffs; Plano = solo una linea negra.")
+		"Borde de los iconos de perjuicios, GCD, interrupciones y lanzamiento. Blizzard = el mismo marco de BigDebuffs; Plano = solo una línea negra.")
 	L:More()
 	Dep(L:Color(T("Tinte del borde de iconos"), "iconBorderTint",
 		"Es un tinte: blanco = marco original de Blizzard; gris oscuro o negro lo oscurece."), function() return SP.cfg.iconBorder ~= "flat" end)
@@ -993,20 +970,20 @@ end
 
 -- sin scroll de pagina, la lista ya tiene el suyo
 local function BuildTotemsPage(L)
-	L:Header(T("Totems"))
-	L:Check(T("Totems como icono"), "totemIcons")
-	Dep(L:Check(T("Borde de color en totems"), "totemBorder"), On("totemIcons"))
-	Dep(L:Slider(T("Tamano icono totem"), "totemSize", 12, 48, 1), On("totemIcons"))
-	Dep(L:Check(T("Ocultar totems aliados"), "totemHideFriendly"), On("totemIcons"))
-	Dep(L:Slider(T("Escala de la placa del totem"), "totemPlateScale", 0.5, 2.5, 0.05, "%.2f",
-		"Agranda o achica solo las placas de los totems (modos Placa e Icono + Placa). No afecta a las demas placas."), On("totemIcons"))
-	Dep(L:Slider(T("Mover icono totem X"), "totemX", -300, 300, 1, nil, "Mueve el icono del totem en horizontal."), On("totemIcons"))
-	Dep(L:Slider(T("Mover icono totem Y"), "totemY", -80, 80, 1, nil, "Mueve el icono del totem en vertical."), On("totemIcons"))
-	Dep(L:Check(T("Totems importantes mas grandes"), "totemImportant",
-		"Grounding, Tremor, Earthbind, Mana Tide y Cleansing salen mas grandes y con borde dorado."), On("totemIcons"))
-	Dep(L:Slider(T("Tamano de los importantes"), "totemImportantScale", 1, 2.5, 0.05, "%.2f"),
+	L:Header(T("Tótems"))
+	L:Check(T("Tótems como icono"), "totemIcons")
+	Dep(L:Check(T("Borde de color en tótems"), "totemBorder"), On("totemIcons"))
+	Dep(L:Slider(T("Tamaño icono tótem"), "totemSize", 12, 48, 1), On("totemIcons"))
+	Dep(L:Check(T("Ocultar tótems aliados"), "totemHideFriendly"), On("totemIcons"))
+	Dep(L:Slider(T("Escala de la placa del tótem"), "totemPlateScale", 0.5, 2.5, 0.05, "%.2f",
+		"Agranda o achica solo las placas de los tótems (modos Placa e Icono + Placa). No afecta a las demás placas."), On("totemIcons"))
+	Dep(L:Slider(T("Mover icono tótem X"), "totemX", -300, 300, 1, nil, "Mueve el icono del tótem en horizontal."), On("totemIcons"))
+	Dep(L:Slider(T("Mover icono tótem Y"), "totemY", -80, 80, 1, nil, "Mueve el icono del tótem en vertical."), On("totemIcons"))
+	Dep(L:Check(T("Tótems importantes más grandes"), "totemImportant",
+		"Los tótems de derribo, tremor, nexo terrestre, marea de maná y limpieza se ven más grandes y con borde dorado."), On("totemIcons"))
+	Dep(L:Slider(T("Tamaño de los importantes"), "totemImportantScale", 1, 2.5, 0.05, "%.2f"),
 		function() return SP.cfg.totemIcons and SP.cfg.totemImportant end)
-	L:Header(T("Totem                                              Modo                      Icono propio (ruta o ID de hechizo + Enter)"))
+	L:Header(T("Tótem                                              Modo                      Icono propio (ruta o ID de hechizo + Intro)"))
 	local p = L.page
 
 	local sf = CreateFrame("ScrollFrame", UName(), p, "UIPanelScrollFrameTemplate")
@@ -1119,8 +1096,8 @@ local function BuildSpellsPage(L)
 	local catIdx = {}
 	for i, c in ipairs(cats) do catIdx[c] = i end
 
-	L:Header(T("Hechizos de los debuffs"))
-	L:Note(T("Marca los que quieres ver, cambia su categoria o prioridad, o anade los tuyos por ID. La categoria manda; dentro de ella gana la prioridad mas alta."))
+	L:Header(T("Hechizos de los perjuicios"))
+	L:Note(T("Marca los que quieres ver, cambia su categoría o prioridad, o añade los tuyos por ID. La categoría manda; dentro de ella gana la prioridad más alta."))
 	local p = L.page
 	local y = L.y
 	local state = { cat = nil, text = "", newCat = "cc" }
@@ -1130,8 +1107,7 @@ local function BuildSpellsPage(L)
 	local function NameOf(id)
 		local n = nameCache[id]
 		if not n then
-			local b = SP.DEBUFF_BASE[id]
-			n = GetSpellInfo(id) or (b and b.name) or ("ID " .. id)
+			n = GetSpellInfo(id) or ("ID " .. id)
 			nameCache[id] = n
 		end
 		return n
@@ -1181,7 +1157,7 @@ local function BuildSpellsPage(L)
 	local filterBtn = FlatButton(p, 160, 20, "")
 	filterBtn:SetPoint("TOPLEFT", 14, y - 2)
 	local function RefreshFilter()
-		filterBtn:SetText(T("Categoria") .. ": " .. (state.cat and CatLabel(state.cat) or T("Todas")))
+		filterBtn:SetText(T("Categoría") .. ": " .. (state.cat and CatLabel(state.cat) or T("Todas")))
 	end
 	filterBtn:SetScript("OnClick", function()
 		if not state.cat then state.cat = cats[1]
@@ -1192,7 +1168,7 @@ local function BuildSpellsPage(L)
 		sf:SetVerticalScroll(0)
 		Update()
 	end)
-	Tip(filterBtn, "Pulsa para filtrar la lista por categoria.")
+	Tip(filterBtn, "Pulsa para filtrar la lista por categoría.")
 
 	local sLbl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	sLbl:SetPoint("TOPLEFT", 190, y - 6)
@@ -1227,7 +1203,7 @@ local function BuildSpellsPage(L)
 	-- fila 2: anadir hechizo por ID
 	local aLbl = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	aLbl:SetPoint("TOPLEFT", 14, y - 34)
-	aLbl:SetText(T("Anadir ID"))
+	aLbl:SetText(T("Añadir ID"))
 	local idBox = CreateFrame("EditBox", UName(), p, "InputBoxTemplate")
 	idBox:SetWidth(70)
 	idBox:SetHeight(20)
@@ -1235,7 +1211,7 @@ local function BuildSpellsPage(L)
 	idBox:SetAutoFocus(false)
 	idBox:SetFontObject("GameFontHighlightSmall")
 	idBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-	Tip(idBox, "ID del hechizo (por ejemplo el de Wowhead). Se anade en la categoria elegida a la derecha.")
+	Tip(idBox, "ID del hechizo (por ejemplo el de Wowhead). Se añade en la categoría elegida a la derecha.")
 
 	local newCatBtn = FlatButton(p, 120, 20, "")
 	newCatBtn:SetPoint("TOPLEFT", 160, y - 30)
@@ -1244,21 +1220,21 @@ local function BuildSpellsPage(L)
 		state.newCat = nextCat[state.newCat] or cats[1]
 		RefreshNewCat()
 	end)
-	Tip(newCatBtn, "Categoria en la que se anadira el hechizo (pulsa para cambiar).")
+	Tip(newCatBtn, "Categoría en la que se añadirá el hechizo (pulsa para cambiar).")
 
 	local status = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	status:SetPoint("TOPLEFT", 14, y - 54)
 	status:SetWidth(450)
 	status:SetJustifyH("LEFT")
 
-	local addBtn = FlatButton(p, 80, 20, T("Anadir"))
+	local addBtn = FlatButton(p, 80, 20, T("Añadir"))
 	addBtn:SetPoint("TOPLEFT", 288, y - 30)
 	local function DoAdd()
 		local id = tonumber(idBox:GetText())
 		id = id and math.floor(id)
 		if not id or not GetSpellInfo(id) then
 			status:SetTextColor(1, 0.3, 0.3)
-			status:SetText(T("ID de hechizo no valido"))
+			status:SetText(T("ID de hechizo no válido"))
 			return
 		end
 		local cfg = SP.cfg
@@ -1274,7 +1250,7 @@ local function BuildSpellsPage(L)
 		end
 		nameCache[id] = nil
 		status:SetTextColor(0.3, 1, 0.3)
-		status:SetText(NameOf(id) .. " (" .. id .. ") " .. T("anadido en") .. " " .. CatLabel(state.newCat))
+		status:SetText(NameOf(id) .. " (" .. id .. ") " .. T("añadido en") .. " " .. CatLabel(state.newCat))
 		idBox:SetText("")
 		idBox:ClearFocus()
 		state.cat, state.text = nil, ""
@@ -1303,7 +1279,7 @@ local function BuildSpellsPage(L)
 	end
 	Col(40, "Hechizo")
 	Col(214, "Ver")
-	Col(246, "Categoria")
+	Col(246, "Categoría")
 	Col(352, "Prioridad")
 
 	-- Lista con scroll
@@ -1564,7 +1540,7 @@ function SP.DecodeProfile(text)
 	local data = Dec(string.sub(text, #PROFILE_PREFIX + 1))
 	local tbl = data and Deser(data, 1, 0)
 	if type(tbl) ~= "table" or type(tbl.width) ~= "number" then
-		return nil, T("el perfil esta incompleto o danado (copialo entero)")
+		return nil, T("el perfil está incompleto o dañado (cópialo entero)")
 	end
 	SP.NormalizeStyle(tbl)
 	return tbl
@@ -1609,7 +1585,7 @@ function SP.ShowProfiles()
 		title:SetText(T("Perfiles: importar / exportar"))
 		local help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		help:SetPoint("TOP", 0, -38)
-		help:SetText(T("Exportar: copia el texto con Ctrl+C.  Importar: pegalo con Ctrl+V y pulsa Importar."))
+		help:SetText(T("Exportar: copia el texto con Ctrl+C.  Importar: pégalo con Ctrl+V y pulsa Importar."))
 
 		local bg = f:CreateTexture(nil, "BACKGROUND")
 		bg:SetTexture(0, 0, 0, 0.6)
@@ -1672,11 +1648,10 @@ end
 
 ------------------------- PERFILES YA HECHOS ------------------------
 -- cada uno parte de los valores por defecto y cambia solo lo que pone aqui
--- ("import" = un perfil exportado entero). Al aplicarlo se conservan el idioma
--- y lo que el usuario haya montado a mano (hechizos y totems)
-local HEMSWORK_PROFILE = "HMS1:e3MxOTpmcmllbmRseVBsYXllckNvbG9ye24xO24wO24yO24wO24zO24xO31zNTpuYW1lWG4wO3MxODpjYXN0SW50ZXJydXB0Q29sb3J7bjE7bjE7bjI7bjAuMTtuMztuMC4xO31zMTQ6Y2FzdEV4dHJhV2lkdGhuMDtzOTpjYXN0V2lkdGhuLTE3O3M0OmdjZFluMDtzMTc6Y2xhc3NDb2xvclBsYXllcnN0czExOmNlbnRlclBsYXRldHM4OmFyZW5hSURzdHM0OmZvbnRzMTg6Rm9udHNcRlJJWlFUX18uVFRGczEyOmNsYXNzSWNvbkdhcG4wO3M3Om9mZnNldFluMTM7czEzOmZyaWVuZGx5U2NhbGVuMC45NTtzMTI6YmFybGVzc1dvcmxkbjA7czY6c2hhZG93dHM5Om5hbWVXaWR0aG4xNTA7czE0Omljb25Cb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zMTE6dGFwcGVkQ29sb3J7bjE7bjAuNTtuMjtuMC41O24zO24wLjU7fXM2OmdjZFBvc3M0OmxlZnRzNzp0ZXh0dXJlczM3OkludGVyZmFjZVxBZGRPbnNcR2xhZGR5XEltYWdlc1xTbW9vdGhzMTE6aGVhbGVyRW5lbXl0czY6dG90ZW1YbjA7czg6c2hvd05hbWV0czEyOmhvc3RpbGVDb2xvcntuMTtuMC44NTtuMjtuMC4yO24zO24wLjI7fXM4OnN0YWNraW5nZnMxNTpzaG93SW50ZXJydXB0ZXJ0czg6cGFydHlJRHN0czY6dGZDYXN0dHMxMTpmb250T3V0bGluZXMxMjpUSElDS09VVExJTkVzODpsYW5ndWFnZXM0OmF1dG9zMTA6ZGVidWZmQ2F0c3tzNzpkaXNhcm1zdHMxMDpvZmZlbnNpdmVzdHMyOmNjdHMxMDpkZWZlbnNpdmVzdHM3OnNpbGVuY2V0czU6cm9vdHN0czEwOmltbXVuaXRpZXN0czY6b3RoZXJzdH1zMTM6aGVhbHRoSGlkZU1heGZzMTI6aGVhbGVyRW5lbXlYbjA7czEyOmNhc3RJY29uU2l6ZW4xNDtzMTI6c2hvd0Nhc3RUZXh0ZnMxMjpnY2RIaWRlU3dlZXBmczExOnNoYWRvd0FscGhhbjAuNjtzODpmb250U2l6ZW4yMDtzMTA6Ym9yZGVyU2l6ZW4xLjU7czE3Om1vZE5vblRhcmdldEFscGhhdHM4OnN0YWNrR2FwbjI7czEyOmN1c3RvbVNwZWxsc3t9czQ6Z2NkWG4wO3M5OmJhcmxlc3NCR24wO3M5OmNhc3RDb2xvcntuMTtuMTtuMjtuMC43O24zO24wO31zMTI6ZGVidWZmSGVpZ2h0bjMwO3MxMTpkZWJ1ZmZUaW1lcnRzOTp0b3RlbVNpemVuMjQ7czEwOmJvcmRlclRpbnR7bjE7bjE7bjI7bjE7bjM7bjE7fXMxMTpsZXZlbE9mZnNldG44O3MxMjpib3NzSWNvblNpemVuMTM7czY6dG90ZW1ze24yMDYyO3tzNDppY29uczA6czQ6bW9kZW4xO319czU6Y2FzdFluLTM7czE1OmhlYWxlckVuZW15U2l6ZW4xODtzMjA6YmFybGVzc0V4Y2x1ZGVUYXJnZXR0czc6b2Zmc2V0WG4tNTtzMTE6Ym9yZGVyQ29sb3J7bjE7bjA7bjI7bjA7bjM7bjA7bjQ7bjE7fXMxMjpwaXhlbFBlcmZlY3R0czE0OmRlYnVmZkxvY2tvdXRzdHM3OmRlYnVmZlhuLTI4O3MxMTpjbGFtcFRhcmdldHRzODpzaG93Q2FzdHRzMTg6ZnJpZW5kbHlDbGFzc0NvbG9yZnM1OnNoYXBlczM6b2xkczk6Y2xhc3NJY29udHMxMjpjYXN0Rm9udFNpemVuMTI7czk6ZGVidWZmUG9zczU6cmlnaHRzNzpiZ0FscGhhbjAuODU7czU6c2NhbGVuMC44O3M4OnN0YWNrTWF4bjgwO3MxMDpnY2RSZXZlcnNlZnMxMDppY29uQm9yZGVyczg6YmxpenphcmRzMTU6aGVhbGVyUGFydHlTaXplbjE4O3MxNTpkZWJ1ZmZFbmVteU9ubHl0czEyOmhlYWx0aEZvcm1hdG4xO3MxMTpjbGFzc0NvbG9yc3tzMTE6REVBVEhLTklHSFR7bjE7bjAuNzc7bjI7bjAuMTI7bjM7bjAuMjM7fXM3OldBUlJJT1J7bjE7bjAuNzg7bjI7bjAuNjE7bjM7bjAuNDM7fXM3OlBBTEFESU57bjE7bjAuOTY7bjI7bjAuNTU7bjM7bjAuNzM7fXM0Ok1BR0V7bjE7bjAuNDE7bjI7bjAuODtuMztuMC45NDt9czY6UFJJRVNUe24xO24xO24yO24xO24zO24xO31zNzpXQVJMT0NLe24xO24wLjU4O24yO24wLjUxO24zO24wLjc5O31zNjpIVU5URVJ7bjE7bjAuNjc7bjI7bjAuODM7bjM7bjAuNDU7fXM1OkRSVUlEe24xO24xO24yO24wLjQ5O24zO24wLjA0O31zNTpST0dVRXtuMTtuMTtuMjtuMC45NjtuMztuMC40MTt9czY6U0hBTUFOe24xO24wO24yO24wLjQ0O24zO24wLjg3O319czExOmNsYW1wTWFyZ2lubjM1O3M5OnRleHRDb2xvcntuMTtuMTtuMjtuMTtuMztuMTt9czIzOmNhc3RQcm90ZWN0ZWRCb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zNzpkZWJ1ZmZzdHM4OmdjZEFscGhhbjE7czE0Om5vblRhcmdldEFscGhhbjAuOTk7czE0OmNhc3RCb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zNTpuYW1lWW4yO3MxNDpzaG93SGVhbHRoVGV4dGZzMTI6YmFybGVzc0FyZW5hbjA7czEyOmhlYWxlckVuZW15WW4wO3MxMTpoZWFsZXJQYXJ0eXRzMTQ6c3BlbGxPdmVycmlkZXN7fXMxNTpkZWJ1ZmZBcmVuYU9ubHlmczEzOmxldmVsRm9udFNpemVuMTY7czM6Z2NkZnMxMjpoZWFsZXJQYXJ0eVhuMDtzOTpnY2RIZWlnaHRuMTg7czY6aGVpZ2h0bjEyO3M5OmNhc3RTcGFya3RzOTpzaG93TGV2ZWxmczEyOmhlYWxlclBhcnR5WW4wO3MxMjpzaG93Q2FzdFRpbWV0czEzOmZyaWVuZGx5Q29sb3J7bjE7bjAuMjtuMjtuMC44O24zO24wLjM7fXMxMDpkZWJ1ZmZTaXplbjMwO3MxMTp0YXJnZXRTY2FsZW4xLjE7czEwOnRvdGVtSWNvbnN0czE3OnRhcmdldEJvcmRlckNvbG9ye24xO24xO24yO24xO24zO24xO240O24wLjk7fXM3OmJnQ29sb3J7bjE7bjAuMDU7bjI7bjAuMDU7bjM7bjAuMDU7bjQ7bjAuODU7fXMxMTpkZWJ1ZmZXaWR0aG4zMDtzNzpkZWJ1ZmZZbjA7czEyOnNob3dDYXN0SWNvbnRzMjA6Y2FzdE5vSW50ZXJydXB0Q29sb3J7bjE7bjAuNjtuMjtuMC42O24zO24wLjY7fXMxMDpzaGFkb3dTaXplbjQ7czEwOmNhc3RIZWlnaHRuMTI7czg6Z2NkV2lkdGhuMTg7czE3OmNhc3RJbnRlcnJ1cHRIb2xkbjE7czEzOmNsYXNzSWNvblNpemVuMTk7czE2OmhvdmVyQm9yZGVyQ29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7bjQ7bjAuNTt9czc6Z2NkU2l6ZW4yMjtzMTA6YmFybGVzc1B2RW4wO3MxMDpzdGFja1NwZWVkbjEyO3M1OndpZHRobjEyODtzMTI6bmV1dHJhbENvbG9ye24xO24wLjk1O24yO24wLjg1O24zO24wLjI7fXMxNzp0b3RlbUhpZGVGcmllbmRseWZzODpnY2RUaW1lcnRzNjp0b3RlbVluMDtzMTE6aGVhbHRoVHJhaWx0czEwOmFyZW5hSURQb3NzNDpuYW1lczE1OnRvdGVtUGxhdGVTY2FsZW4xO30="
+-- ("import" = un perfil exportado entero). Se respetan los hechizos y tótems que ya tenías.
+local HEMSWORK_PROFILE = "HMS1:e3MxOTpmcmllbmRseVBsYXllckNvbG9ye24xO24wO24yO24wO24zO24xO31zNTpuYW1lWG4wO3MxODpjYXN0SW50ZXJydXB0Q29sb3J7bjE7bjE7bjI7bjAuMTtuMztuMC4xO31zMTQ6Y2FzdEV4dHJhV2lkdGhuMDtzOTpjYXN0V2lkdGhuLTE3O3M0OmdjZFluMDtzMTc6Y2xhc3NDb2xvclBsYXllcnN0czExOmNlbnRlclBsYXRldHM4OmFyZW5hSURzdHM0OmZvbnRzMTg6Rm9udHNcRlJJWlFUX18uVFRGczEyOmNsYXNzSWNvbkdhcG4wO3M3Om9mZnNldFluMTM7czEzOmZyaWVuZGx5U2NhbGVuMC45NTtzMTI6YmFybGVzc1dvcmxkbjA7czY6c2hhZG93dHM5Om5hbWVXaWR0aG4xNTA7czE0Omljb25Cb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zMTE6dGFwcGVkQ29sb3J7bjE7bjAuNTtuMjtuMC41O24zO24wLjU7fXM2OmdjZFBvc3M0OmxlZnRzNzp0ZXh0dXJlczM3OkludGVyZmFjZVxBZGRPbnNcR2xhZGR5XEltYWdlc1xTbW9vdGhzMTE6aGVhbGVyRW5lbXl0czY6dG90ZW1YbjA7czg6c2hvd05hbWV0czEyOmhvc3RpbGVDb2xvcntuMTtuMC44NTtuMjtuMC4yO24zO24wLjI7fXM4OnN0YWNraW5nZnMxNTpzaG93SW50ZXJydXB0ZXJ0czg6cGFydHlJRHN0czY6dGZDYXN0dHMxMTpmb250T3V0bGluZXMxMjpUSElDS09VVExJTkVzMTA6ZGVidWZmQ2F0c3tzNzpkaXNhcm1zdHMxMDpvZmZlbnNpdmVzdHMyOmNjdHMxMDpkZWZlbnNpdmVzdHM3OnNpbGVuY2V0czU6cm9vdHN0czEwOmltbXVuaXRpZXN0czY6b3RoZXJzdH1zMTM6aGVhbHRoSGlkZU1heGZzMTI6aGVhbGVyRW5lbXlYbjA7czEyOmNhc3RJY29uU2l6ZW4xNDtzMTI6c2hvd0Nhc3RUZXh0ZnMxMjpnY2RIaWRlU3dlZXBmczExOnNoYWRvd0FscGhhbjAuNjtzODpmb250U2l6ZW4yMDtzMTA6Ym9yZGVyU2l6ZW4xLjU7czE3Om1vZE5vblRhcmdldEFscGhhdHM4OnN0YWNrR2FwbjI7czEyOmN1c3RvbVNwZWxsc3t9czQ6Z2NkWG4wO3M5OmJhcmxlc3NCR24wO3M5OmNhc3RDb2xvcntuMTtuMTtuMjtuMC43O24zO24wO31zMTI6ZGVidWZmSGVpZ2h0bjMwO3MxMTpkZWJ1ZmZUaW1lcnRzOTp0b3RlbVNpemVuMjQ7czExOmxldmVsT2Zmc2V0bjg7czEyOmJvc3NJY29uU2l6ZW4xMztzNjp0b3RlbXN7bjIwNjI7e3M0Omljb25zMDpzNDptb2RlbjE7fX1zNTpjYXN0WW4tMztzMTU6aGVhbGVyRW5lbXlTaXplbjE4O3MyMDpiYXJsZXNzRXhjbHVkZVRhcmdldHRzNzpvZmZzZXRYbi01O3MxMTpib3JkZXJDb2xvcntuMTtuMDtuMjtuMDtuMztuMDtuNDtuMTt9czEyOnBpeGVsUGVyZmVjdHRzMTQ6ZGVidWZmTG9ja291dHN0czc6ZGVidWZmWG4tMjg7czExOmNsYW1wVGFyZ2V0dHM4OnNob3dDYXN0dHMxODpmcmllbmRseUNsYXNzQ29sb3JmczU6c2hhcGVzNzpjbGFzc2ljczk6Y2xhc3NJY29udHMxMjpjYXN0Rm9udFNpemVuMTI7czk6ZGVidWZmUG9zczU6cmlnaHRzNzpiZ0FscGhhbjAuODU7czU6c2NhbGVuMC44O3M4OnN0YWNrTWF4bjgwO3MxMDpnY2RSZXZlcnNlZnMxMDppY29uQm9yZGVyczg6YmxpenphcmRzMTU6aGVhbGVyUGFydHlTaXplbjE4O3MxNTpkZWJ1ZmZFbmVteU9ubHl0czEyOmhlYWx0aEZvcm1hdG4xO3MxMTpjbGFzc0NvbG9yc3tzMTE6REVBVEhLTklHSFR7bjE7bjAuNzc7bjI7bjAuMTI7bjM7bjAuMjM7fXM3OldBUlJJT1J7bjE7bjAuNzg7bjI7bjAuNjE7bjM7bjAuNDM7fXM3OlBBTEFESU57bjE7bjAuOTY7bjI7bjAuNTU7bjM7bjAuNzM7fXM0Ok1BR0V7bjE7bjAuNDE7bjI7bjAuODtuMztuMC45NDt9czY6UFJJRVNUe24xO24xO24yO24xO24zO24xO31zNzpXQVJMT0NLe24xO24wLjU4O24yO24wLjUxO24zO24wLjc5O31zNjpIVU5URVJ7bjE7bjAuNjc7bjI7bjAuODM7bjM7bjAuNDU7fXM1OkRSVUlEe24xO24xO24yO24wLjQ5O24zO24wLjA0O31zNTpST0dVRXtuMTtuMTtuMjtuMC45NjtuMztuMC40MTt9czY6U0hBTUFOe24xO24wO24yO24wLjQ0O24zO24wLjg3O319czExOmNsYW1wTWFyZ2lubjM1O3M5OnRleHRDb2xvcntuMTtuMTtuMjtuMTtuMztuMTt9czIzOmNhc3RQcm90ZWN0ZWRCb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zNzpkZWJ1ZmZzdHM4OmdjZEFscGhhbjE7czE0Om5vblRhcmdldEFscGhhbjAuOTk7czE0OmNhc3RCb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zNTpuYW1lWW4yO3MxNDpzaG93SGVhbHRoVGV4dGZzMTI6YmFybGVzc0FyZW5hbjA7czEyOmhlYWxlckVuZW15WW4wO3MxMTpoZWFsZXJQYXJ0eXRzMTQ6c3BlbGxPdmVycmlkZXN7fXMxNTpkZWJ1ZmZBcmVuYU9ubHlmczEzOmxldmVsRm9udFNpemVuMTY7czM6Z2NkZnMxMjpoZWFsZXJQYXJ0eVhuMDtzOTpnY2RIZWlnaHRuMTg7czY6aGVpZ2h0bjEyO3M5OmNhc3RTcGFya3RzOTpzaG93TGV2ZWxmczEyOmhlYWxlclBhcnR5WW4wO3MxMjpzaG93Q2FzdFRpbWV0czEzOmZyaWVuZGx5Q29sb3J7bjE7bjAuMjtuMjtuMC44O24zO24wLjM7fXMxMDpkZWJ1ZmZTaXplbjMwO3MxMTp0YXJnZXRTY2FsZW4xLjE7czEwOnRvdGVtSWNvbnN0czE3OnRhcmdldEJvcmRlckNvbG9ye24xO24xO24yO24xO24zO24xO240O24wLjk7fXM3OmJnQ29sb3J7bjE7bjAuMDU7bjI7bjAuMDU7bjM7bjAuMDU7bjQ7bjAuODU7fXMxMTpkZWJ1ZmZXaWR0aG4zMDtzNzpkZWJ1ZmZZbjA7czEyOnNob3dDYXN0SWNvbnRzMjA6Y2FzdE5vSW50ZXJydXB0Q29sb3J7bjE7bjAuNjtuMjtuMC42O24zO24wLjY7fXMxMDpzaGFkb3dTaXplbjQ7czEwOmNhc3RIZWlnaHRuMTI7czg6Z2NkV2lkdGhuMTg7czE3OmNhc3RJbnRlcnJ1cHRIb2xkbjE7czEzOmNsYXNzSWNvblNpemVuMTk7czE2OmhvdmVyQm9yZGVyQ29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7bjQ7bjAuNTt9czc6Z2NkU2l6ZW4yMjtzMTA6YmFybGVzc1B2RW4wO3MxMDpzdGFja1NwZWVkbjEyO3M1OndpZHRobjEyODtzMTI6bmV1dHJhbENvbG9ye24xO24wLjk1O24yO24wLjg1O24zO24wLjI7fXMxNzp0b3RlbUhpZGVGcmllbmRseWZzODpnY2RUaW1lcnRzNjp0b3RlbVluMDtzMTE6aGVhbHRoVHJhaWx0czEwOmFyZW5hSURQb3NzNDpuYW1lczE1OnRvdGVtUGxhdGVTY2FsZW4xO30="
 
-local MODERN_PROFILE = "HMS1:e3MxMjphbGx5TmFtZVNpemVuMTQ7czE5OmZyaWVuZGx5UGxheWVyQ29sb3J7bjE7bjA7bjI7bjA7bjM7bjE7fXM1Om5hbWVYbjA7czE4OmNhc3RJbnRlcnJ1cHRDb2xvcntuMTtuMTtuMjtuMC4xO24zO24wLjE7fXM5OmdjZEhlaWdodG4xODtzNDpnY2RZbjA7czE3OmNsYXNzQ29sb3JQbGF5ZXJzdHMxMTpjZW50ZXJQbGF0ZXRzMTQ6YWxseU1hcmtlclNpemVuMjI7czEwOnNoYWRvd1NpemVuMTtzNDpmb250czE4OkZvbnRzXEZSSVpRVF9fLlRURnMxMjpjbGFzc0ljb25HYXBuMDtzNzpvZmZzZXRZbjIzO3MxMzpmcmllbmRseVNjYWxlbjAuOTU7czEyOmJhcmxlc3NXb3JsZG4wO3M2OnNoYWRvd3RzOTpuYW1lV2lkdGhuMjM1O3MxNDppY29uQm9yZGVyVGludHtuMTtuMTtuMjtuMTtuMztuMTt9czg6Z2NkV2lkdGhuMTg7czY6Z2NkUG9zczQ6bGVmdHM3OnRleHR1cmVzMjY6SW50ZXJmYWNlXEJ1dHRvbnNcV0hJVEU4WDhzMTE6aGVhbGVyRW5lbXlmczY6dG90ZW1Ybjk5O3M4OnNob3dOYW1ldHMxMjpob3N0aWxlQ29sb3J7bjE7bjAuODU7bjI7bjAuMjtuMztuMC4yO31zODpzdGFja2luZ2ZzMTU6c2hvd0ludGVycnVwdGVydHM4OnBhcnR5SURzZnM5OmNhc3RJY29uWG44O3M2OnRmQ2FzdHRzMTE6Zm9udE91dGxpbmVzMDpzODpsYW5ndWFnZXMyOmVzczEwOmRlYnVmZkNhdHN7czc6ZGlzYXJtc3RzMTA6b2ZmZW5zaXZlc3RzMjpjY3RzMTA6ZGVmZW5zaXZlc3RzNzpzaWxlbmNldHM1OnJvb3RzdHMxMDppbW11bml0aWVzdHM2Om90aGVyc3R9czEzOmhlYWx0aEhpZGVNYXhmczEyOmhlYWxlckVuZW15WW4wO3MxMTpoZWFsZXJQYXJ0eWZzMTI6c2hvd0Nhc3RUZXh0ZnM4OmdjZFRpbWVydHMxMTplbkhpZ2hsaWdodHRzMTE6c2hhZG93QWxwaGFuMC4xO3M2OmxldmVsWW4tMTtzODpmb250U2l6ZW4xODtzMTc6bW9kTm9uVGFyZ2V0QWxwaGF0czg6c3RhY2tHYXBuMjtzMTM6Y2FzdEljb25TY2FsZW4wLjg7czEyOmN1c3RvbVNwZWxsc3tuMTIwNTE7e3MzOmNhdHMxMDppbW11bml0aWVzczM6cHJpbjUwO319czQ6Z2NkWG4wO3MyMTppY29uQm9yZGVyU2lsdmVyQ29sb3J7bjE7bjAuNTU2ODYyNzQ1MDk4MDQ7bjI7bjAuNTY4NjI3NDUwOTgwMzk7bjM7bjAuNTg4MjM1Mjk0MTE3NjU7fXM5OmJhcmxlc3NCR24wO3M5OmVuSGxBbHBoYW4wLjE7czk6Y2FzdENvbG9ye24xO24xO24yO24wLjY4MjM1Mjk0MTE3NjQ3O24zO24wLjExNzY0NzA1ODgyMzUzO31zMTI6ZGVidWZmSGVpZ2h0bjQwO3MxMTpkZWJ1ZmZUaW1lcnRzOTp0b3RlbVNpemVuMjQ7czEwOmJvcmRlclRpbnR7bjE7bjAuMjExNzY0NzA1ODgyMzU7bjI7bjAuMjAzOTIxNTY4NjI3NDU7bjM7bjAuMTcyNTQ5MDE5NjA3ODQ7fXMxNTpjYXN0TGF5b3V0Q2xlYW5zNzpjb21wYWN0czE3OmNhc3RJbnRlcnJ1cHRUZXh0dHMxMjpib3NzSWNvblNpemVuMTM7czM6Z2NkZnMxNjpjYXN0TGF5b3V0TW9kZXJuczQ6d2lkZXM1OmNhc3RZbjQ7czE1OmhlYWxlckVuZW15U2l6ZW4xODtzMjA6YmFybGVzc0V4Y2x1ZGVUYXJnZXR0czEwOmdjZFJldmVyc2Vmczk6dGdIbEFscGhhbjAuMTtzNzpvZmZzZXRYbi0xNDtzMTQ6bm9uVGFyZ2V0QWxwaGFuMC45OTtzMTI6cGl4ZWxQZXJmZWN0dHMxNDpkZWJ1ZmZMb2Nrb3V0c2ZzNzpkZWJ1ZmZYbi0xMztzMTE6Y2xhbXBUYXJnZXR0czE2OmNhc3RDaGFubmVsQ29sb3J7bjE7bjA7bjI7bjE7bjM7bjA7fXM4OnNob3dDYXN0dHMxMDpjYXN0SGVpZ2h0bjEzO3MxODpmcmllbmRseUNsYXNzQ29sb3JmczU6c2hhcGVzNjptb2Rlcm5zOTpjbGFzc0ljb25mczEyOmNhc3RGb250U2l6ZW4xMTtzOTpkZWJ1ZmZQb3NzNTpyaWdodHMxMDp0Z0dyYWRpZW50ZnM1OnNjYWxlbjAuODU7czg6c3RhY2tNYXhuODA7czExOnRhcmdldFNjYWxlbjEuMTtzMTc6bW9kZXJuTWFnZUFwcGxpZWR0czEzOmNhc3RJY29uRnJhbWVzODpibGl6emFyZHMxMDphcmVuYUlEUG9zczQ6bmFtZXMxMDppY29uQm9yZGVyczg6YmxpenphcmRzMTI6aGVhbGVyUGFydHlYbjA7czExOmNhc3RCZ0NvbG9ye24xO24wLjE4MDM5MjE1Njg2Mjc1O24yO24wLjE4MDM5MjE1Njg2Mjc1O24zO24wLjE4MDM5MjE1Njg2Mjc1O240O24wLjg1O31zMTU6aGVhbGVyUGFydHlTaXplbjE4O3MxNTpkZWJ1ZmZFbmVteU9ubHlmczc6dGdBbHBoYW4wO3MxMTpjYXN0QmdBbHBoYW4wLjg7czEwOmxldmVsQ29sb3J7bjE7bjAuOTg4MjM1Mjk0MTE3NjU7bjI7bjE7bjM7bjAuOTE3NjQ3MDU4ODIzNTM7fXM5OnN0eWxlVGludHtuMTtuMC4xNTI5NDExNzY0NzA1OTtuMjtuMC4xMzcyNTQ5MDE5NjA3ODtuMztuMC4wOTQxMTc2NDcwNTg4MjQ7fXMxMjpoZWFsdGhGb3JtYXRuMTtzMTc6Y2FzdEludGVycnVwdEhvbGRuMTtzMTI6Z2NkSGlkZVN3ZWVwZnMxMzpzdHlsZUNhc3RUaW50e24xO24wLjgxNjtuMjtuMC42NzU7bjM7bjA7fXMxMTpjYXN0VGV4dHVyZXMzNzpJbnRlcmZhY2VcVGFyZ2V0aW5nRnJhbWVcVUktU3RhdHVzQmFyczE2Omljb25Cb3JkZXJTaWx2ZXJuMDtzOTpjYXN0U3R5bGVzNjpoeWJyaWRzMTI6c2hvd0Nhc3RJY29udHMxMTpjbGFtcE1hcmdpbm4zNTtzOTp0ZXh0Q29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7fXMyMzpjYXN0UHJvdGVjdGVkQm9yZGVyVGludHtuMTtuMTtuMjtuMTtuMztuMTt9czc6ZGVidWZmc3RzODpnY2RBbHBoYW4xO3MxMjpsZXZlbENvbG9yT25mczEwOmJhcmxlc3NQdkVuMDtzMTA6ZW5lbXlTY2FsZW4wLjk1O3MxNDpjYXN0Qm9yZGVyVGludHtuMTtuMTtuMjtuMC43ODAzOTIxNTY4NjI3NTtuMztuMC4zMDE5NjA3ODQzMTM3Mzt9czE0OmNhc3RJY29uVGludE9udHMxMzptb2Rlcm5Db3JuZXJzczQ6bWFnZXMxMzpjbGFzc0ljb25TaXplbjE5O3MxMTpjbGFzc0NvbG9yc3tzMTE6REVBVEhLTklHSFR7bjE7bjAuNzc7bjI7bjAuMTI7bjM7bjAuMjM7fXM3OldBUlJJT1J7bjE7bjAuNzg7bjI7bjAuNjE7bjM7bjAuNDM7fXM3OlBBTEFESU57bjE7bjAuOTY7bjI7bjAuNTU7bjM7bjAuNzM7fXM0Ok1BR0V7bjE7bjAuNDE7bjI7bjAuODtuMztuMC45NDt9czY6UFJJRVNUe24xO24xO24yO24xO24zO24xO31zNzpXQVJMT0NLe24xO24wLjU4O24yO24wLjUxO24zO24wLjc5O31zNjpIVU5URVJ7bjE7bjAuNjc7bjI7bjAuODM7bjM7bjAuNDU7fXM1OkRSVUlEe24xO24xO24yO24wLjQ5O24zO24wLjA0O31zNTpST0dVRXtuMTtuMTtuMjtuMC45NjtuMztuMC40MTt9czY6U0hBTUFOe24xO24wO24yO24wLjQ0O24zO24wLjg3O319czE1OnRvdGVtUGxhdGVTY2FsZW4wLjc7czc6ZGVidWZmWW4tMztzMTE6ZGVidWZmV2lkdGhuMzU7czY6dG90ZW1ze244MTcwO3tzNDppY29uczA6czQ6bW9kZW4zO31uODE0Mzt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjgyMjc7e3M0Omljb25zMDpzNDptb2RlbjA7fW4yMDYyO3tzNDppY29uczA6czQ6bW9kZW4wO31uMzczODt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjgxOTA7e3M0Omljb25zMDpzNDptb2RlbjA7fW41NzMwO3tzNDppY29uczA6czQ6bW9kZW4wO31uMzU5OTt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjgwNzE7e3M0Omljb25zMDpzNDptb2RlbjA7fW44MDc1O3tzNDppY29uczA6czQ6bW9kZW4wO31uMzA3MDY7e3M0Omljb25zMDpzNDptb2RlbjA7fW4xNjE5MDt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjEwNTk1O3tzNDppY29uczA6czQ6bW9kZW4wO31uODE4NDt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjY0OTU7e3M0Omljb25zMDpzNDptb2RlbjA7fW41Mzk0O3tzNDppY29uczA6czQ6bW9kZW4wO31uODE3Nzt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjg1MTI7e3M0Omljb25zMDpzNDptb2RlbjA7fW41Njc1O3tzNDppY29uczA6czQ6bW9kZW4zO31uMjQ4NDt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjgxODE7e3M0Omljb25zMDpzNDptb2RlbjA7fW4xNTM1O3tzNDppY29uczA6czQ6bW9kZW4wO31uMjg5NDt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9fXM2OnRvdGVtWW40NztzMTU6ZGVidWZmRm9udFNjYWxlbjEuMTU7czE0OnNob3dIZWFsdGhUZXh0ZnMxMjpiYXJsZXNzQXJlbmFuMDtzMTA6YWxseU1hcmtlcmZzNzpiZ0FscGhhbjAuODtzMTQ6c3BlbGxPdmVycmlkZXN7bjE3O3tzMzpvZmZ0fW40ODA2Njt7czM6b2ZmdH19czU6bmFtZVluMjtzMTM6ZnJpZW5kbHlDb2xvcntuMTtuMC4xODQzMTM3MjU0OTAyO24yO24xO24zO24wLjM0OTAxOTYwNzg0MzE0O31zOTplbkhsQ29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7fXMxMjpzaG93Q2FzdFRpbWVmczc6dGdDb2xvcntuMTtuMTtuMjtuMTtuMztuMDt9czE3OnRvdGVtSGlkZUZyaWVuZGx5ZnM2OmhlaWdodG4xMjtzOTpzaG93TGV2ZWx0czEzOmxldmVsRm9udFNpemVuMTM7czEwOnN0YWNrU3BlZWRuMTI7czEyOmhlYWxlclBhcnR5WW4wO3MxMTp0Z0hpZ2hsaWdodGZzOTp0Z0hsQ29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7fXM1OmNhc3RYbjE3O3MxMDpkZWJ1ZmZTaXplbjMwO3MxMjpuZXV0cmFsQ29sb3J7bjE7bjAuOTU7bjI7bjAuODU7bjM7bjAuMjt9czEwOnRvdGVtSWNvbnN0czE1OmRlYnVmZkFyZW5hT25seWZzNzpiZ0NvbG9ye24xO24wLjE4MDM5MjE1Njg2Mjc1O24yO24wLjE4MDM5MjE1Njg2Mjc1O24zO24wLjE4MDM5MjE1Njg2Mjc1O240O24wLjg1O31zMTQ6Y2FzdEh5YnJpZFRpbnR7bjE7bjAuOTg0MzEzNzI1NDkwMjtuMjtuMC44MzkyMTU2ODYyNzQ1MTtuMztuMC4yNDMxMzcyNTQ5MDE5Njt9czE3OmNhc3RMYXlvdXRSZWZpbmVkczc6b3V0c2lkZXMxMjpjYXN0SWNvblRpbnR7bjE7bjE7bjI7bjAuNzI5NDExNzY0NzA1ODg7bjM7bjAuMTk2MDc4NDMxMzcyNTU7fXMyMDpjYXN0Tm9JbnRlcnJ1cHRDb2xvcntuMTtuMC42O24yO24wLjY7bjM7bjAuNjt9czg6dGdCb3JkZXJmczExOnRvdGVtQm9yZGVyZnMxNzpzdHlsZUNhc3RQcm90VGludHtuMTtuMC42OTtuMjtuMC43MjI7bjM7bjAuNzUzO31zNjpsZXZlbFhuMDtzMTI6aGVhbGVyRW5lbXlYbjA7czc6Z2NkU2l6ZW4yMjtzODphcmVuYUlEc2ZzMTU6Y2FzdFNwYXJrSHlicmlkdHM1OndpZHRobjEyMTtzOTpjYXN0U3Bhcmt0czEwOnRvdGVtRnJhbWVzODpibGl6emFyZHM5OmNhc3RXaWR0aG4tMjI7czE2OmNhc3RDaGFubmVsR3JlZW50czExOmhlYWx0aFRyYWlsZnMxNTptb2Rlcm5PbGRNYXJnaW50czExOnRhcHBlZENvbG9ye24xO24wLjU7bjI7bjAuNTtuMztuMC41O31zMTY6ZGVidWZmU3dpcGVBbHBoYW4wLjY1O30="
+local MODERN_PROFILE = "HMS1:e3MxMjphbGx5TmFtZVNpemVuMTQ7czE5OmZyaWVuZGx5UGxheWVyQ29sb3J7bjE7bjA7bjI7bjA7bjM7bjE7fXM1Om5hbWVYbjA7czE4OmNhc3RJbnRlcnJ1cHRDb2xvcntuMTtuMTtuMjtuMC4xO24zO24wLjE7fXM5OmdjZEhlaWdodG4xODtzNDpnY2RZbjA7czE3OmNsYXNzQ29sb3JQbGF5ZXJzdHMxMTpjZW50ZXJQbGF0ZXRzMTQ6YWxseU1hcmtlclNpemVuMjI7czEwOnNoYWRvd1NpemVuMTtzNDpmb250czE4OkZvbnRzXEZSSVpRVF9fLlRURnMxMjpjbGFzc0ljb25HYXBuMDtzNzpvZmZzZXRZbjIzO3MxMzpmcmllbmRseVNjYWxlbjAuOTU7czEyOmJhcmxlc3NXb3JsZG4wO3M2OnNoYWRvd3RzOTpuYW1lV2lkdGhuMjM1O3MxNDppY29uQm9yZGVyVGludHtuMTtuMTtuMjtuMTtuMztuMTt9czg6Z2NkV2lkdGhuMTg7czY6Z2NkUG9zczQ6bGVmdHM3OnRleHR1cmVzMjY6SW50ZXJmYWNlXEJ1dHRvbnNcV0hJVEU4WDhzMTE6aGVhbGVyRW5lbXlmczY6dG90ZW1Ybjk5O3M4OnNob3dOYW1ldHMxMjpob3N0aWxlQ29sb3J7bjE7bjAuODU7bjI7bjAuMjtuMztuMC4yO31zODpzdGFja2luZ2ZzMTU6c2hvd0ludGVycnVwdGVydHM4OnBhcnR5SURzZnM5OmNhc3RJY29uWG44O3M2OnRmQ2FzdHRzMTE6Zm9udE91dGxpbmVzMDpzMTA6ZGVidWZmQ2F0c3tzNzpkaXNhcm1zdHMxMDpvZmZlbnNpdmVzdHMyOmNjdHMxMDpkZWZlbnNpdmVzdHM3OnNpbGVuY2V0czU6cm9vdHN0czEwOmltbXVuaXRpZXN0czY6b3RoZXJzdH1zMTM6aGVhbHRoSGlkZU1heGZzMTI6aGVhbGVyRW5lbXlZbjA7czExOmhlYWxlclBhcnR5ZnMxMjpzaG93Q2FzdFRleHRmczg6Z2NkVGltZXJ0czExOmVuSGlnaGxpZ2h0dHMxMTpzaGFkb3dBbHBoYW4wLjE7czY6bGV2ZWxZbi0xO3M4OmZvbnRTaXplbjE4O3MxNzptb2ROb25UYXJnZXRBbHBoYXRzODpzdGFja0dhcG4yO3MxMzpjYXN0SWNvblNjYWxlbjAuODtzMTI6Y3VzdG9tU3BlbGxze24xMjA1MTt7czM6Y2F0czEwOmltbXVuaXRpZXNzMzpwcmluNTA7fX1zNDpnY2RYbjA7czIxOmljb25Cb3JkZXJTaWx2ZXJDb2xvcntuMTtuMC41NTY4NjI3NDUwOTgwNDtuMjtuMC41Njg2Mjc0NTA5ODAzOTtuMztuMC41ODgyMzUyOTQxMTc2NTt9czk6YmFybGVzc0JHbjA7czk6ZW5IbEFscGhhbjAuMTtzOTpjYXN0Q29sb3J7bjE7bjE7bjI7bjAuNjgyMzUyOTQxMTc2NDc7bjM7bjAuMTE3NjQ3MDU4ODIzNTM7fXMxMjpkZWJ1ZmZIZWlnaHRuNDA7czExOmRlYnVmZlRpbWVydHM5OnRvdGVtU2l6ZW4yNDtzMTU6Y2FzdExheW91dENsZWFuczc6Y29tcGFjdHMxNzpjYXN0SW50ZXJydXB0VGV4dHRzMTI6Ym9zc0ljb25TaXplbjEzO3MzOmdjZGZzMTY6Y2FzdExheW91dE1vZGVybnM0OndpZGVzNTpjYXN0WW40O3MxNTpoZWFsZXJFbmVteVNpemVuMTg7czIwOmJhcmxlc3NFeGNsdWRlVGFyZ2V0dHMxMDpnY2RSZXZlcnNlZnM5OnRnSGxBbHBoYW4wLjE7czc6b2Zmc2V0WG4tMTQ7czE0Om5vblRhcmdldEFscGhhbjAuOTk7czEyOnBpeGVsUGVyZmVjdHRzMTQ6ZGVidWZmTG9ja291dHNmczc6ZGVidWZmWG4tMTM7czExOmNsYW1wVGFyZ2V0dHMxNjpjYXN0Q2hhbm5lbENvbG9ye24xO24wO24yO24xO24zO24wO31zODpzaG93Q2FzdHRzMTA6Y2FzdEhlaWdodG4xMztzMTg6ZnJpZW5kbHlDbGFzc0NvbG9yZnM1OnNoYXBlczEwOm1vZGVyblRoaW5zOTpjbGFzc0ljb25mczEyOmNhc3RGb250U2l6ZW4xMTtzOTpkZWJ1ZmZQb3NzNTpyaWdodHMxMDp0Z0dyYWRpZW50ZnM1OnNjYWxlbjAuODU7czg6c3RhY2tNYXhuODA7czExOnRhcmdldFNjYWxlbjEuMTtzMTM6Y2FzdEljb25GcmFtZXM4OmJsaXp6YXJkczEwOmFyZW5hSURQb3NzNDpuYW1lczEwOmljb25Cb3JkZXJzODpibGl6emFyZHMxMjpoZWFsZXJQYXJ0eVhuMDtzMTE6Y2FzdEJnQ29sb3J7bjE7bjAuMTgwMzkyMTU2ODYyNzU7bjI7bjAuMTgwMzkyMTU2ODYyNzU7bjM7bjAuMTgwMzkyMTU2ODYyNzU7bjQ7bjAuODU7fXMxNTpoZWFsZXJQYXJ0eVNpemVuMTg7czE1OmRlYnVmZkVuZW15T25seWZzNzp0Z0FscGhhbjA7czExOmNhc3RCZ0FscGhhbjAuODtzMTA6bGV2ZWxDb2xvcntuMTtuMC45ODgyMzUyOTQxMTc2NTtuMjtuMTtuMztuMC45MTc2NDcwNTg4MjM1Mzt9czk6c3R5bGVUaW50e24xO24wLjE1Mjk0MTE3NjQ3MDU5O24yO24wLjEzNzI1NDkwMTk2MDc4O24zO24wLjA5NDExNzY0NzA1ODgyNDt9czEyOmhlYWx0aEZvcm1hdG4xO3MxNzpjYXN0SW50ZXJydXB0SG9sZG4xO3MxMjpnY2RIaWRlU3dlZXBmczEzOnN0eWxlQ2FzdFRpbnR7bjE7bjAuODE2O24yO24wLjY3NTtuMztuMDt9czExOmNhc3RUZXh0dXJlczM3OkludGVyZmFjZVxUYXJnZXRpbmdGcmFtZVxVSS1TdGF0dXNCYXJzMTY6aWNvbkJvcmRlclNpbHZlcm4wO3M5OmNhc3RTdHlsZXM2Omh5YnJpZHMxMjpzaG93Q2FzdEljb250czExOmNsYW1wTWFyZ2lubjM1O3M5OnRleHRDb2xvcntuMTtuMTtuMjtuMTtuMztuMTt9czIzOmNhc3RQcm90ZWN0ZWRCb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zNzpkZWJ1ZmZzdHM4OmdjZEFscGhhbjE7czEyOmxldmVsQ29sb3JPbmZzMTA6YmFybGVzc1B2RW4wO3MxMDplbmVteVNjYWxlbjAuOTU7czE0OmNhc3RCb3JkZXJUaW50e24xO24xO24yO24wLjc4MDM5MjE1Njg2Mjc1O24zO24wLjMwMTk2MDc4NDMxMzczO31zMTQ6Y2FzdEljb25UaW50T250czEzOmNsYXNzSWNvblNpemVuMTk7czExOmNsYXNzQ29sb3Jze3MxMTpERUFUSEtOSUdIVHtuMTtuMC43NztuMjtuMC4xMjtuMztuMC4yMzt9czc6V0FSUklPUntuMTtuMC43ODtuMjtuMC42MTtuMztuMC40Mzt9czc6UEFMQURJTntuMTtuMC45NjtuMjtuMC41NTtuMztuMC43Mzt9czQ6TUFHRXtuMTtuMC40MTtuMjtuMC44O24zO24wLjk0O31zNjpQUklFU1R7bjE7bjE7bjI7bjE7bjM7bjE7fXM3OldBUkxPQ0t7bjE7bjAuNTg7bjI7bjAuNTE7bjM7bjAuNzk7fXM2OkhVTlRFUntuMTtuMC42NztuMjtuMC44MztuMztuMC40NTt9czU6RFJVSUR7bjE7bjE7bjI7bjAuNDk7bjM7bjAuMDQ7fXM1OlJPR1VFe24xO24xO24yO24wLjk2O24zO24wLjQxO31zNjpTSEFNQU57bjE7bjA7bjI7bjAuNDQ7bjM7bjAuODc7fX1zMTU6dG90ZW1QbGF0ZVNjYWxlbjAuNztzNzpkZWJ1ZmZZbi0zO3MxMTpkZWJ1ZmZXaWR0aG4zNTtzNjp0b3RlbXN7bjgxNzA7e3M0Omljb25zMDpzNDptb2RlbjM7fW44MTQzO3tzNDppY29uczA6czQ6bW9kZW4zO31uODIyNzt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjIwNjI7e3M0Omljb25zMDpzNDptb2RlbjA7fW4zNzM4O3tzNDppY29uczA6czQ6bW9kZW4wO31uODE5MDt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjU3MzA7e3M0Omljb25zMDpzNDptb2RlbjA7fW4zNTk5O3tzNDppY29uczA6czQ6bW9kZW4zO31uODA3MTt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjgwNzU7e3M0Omljb25zMDpzNDptb2RlbjA7fW4zMDcwNjt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjE2MTkwO3tzNDppY29uczA6czQ6bW9kZW4zO31uMTA1OTU7e3M0Omljb25zMDpzNDptb2RlbjA7fW44MTg0O3tzNDppY29uczA6czQ6bW9kZW4wO31uNjQ5NTt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjUzOTQ7e3M0Omljb25zMDpzNDptb2RlbjA7fW44MTc3O3tzNDppY29uczA6czQ6bW9kZW4zO31uODUxMjt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjU2NzU7e3M0Omljb25zMDpzNDptb2RlbjM7fW4yNDg0O3tzNDppY29uczA6czQ6bW9kZW4zO31uODE4MTt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjE1MzU7e3M0Omljb25zMDpzNDptb2RlbjA7fW4yODk0O3tzNDppY29uczA6czQ6bW9kZW4wO319czY6dG90ZW1ZbjQ3O3MxNTpkZWJ1ZmZGb250U2NhbGVuMS4xNTtzMTQ6c2hvd0hlYWx0aFRleHRmczEyOmJhcmxlc3NBcmVuYW4wO3MxMDphbGx5TWFya2VyZnM3OmJnQWxwaGFuMC44O3MxNDpzcGVsbE92ZXJyaWRlc3tuMTc7e3MzOm9mZnR9bjQ4MDY2O3tzMzpvZmZ0fX1zNTpuYW1lWW4yO3MxMzpmcmllbmRseUNvbG9ye24xO24wLjE4NDMxMzcyNTQ5MDI7bjI7bjE7bjM7bjAuMzQ5MDE5NjA3ODQzMTQ7fXM5OmVuSGxDb2xvcntuMTtuMTtuMjtuMTtuMztuMTt9czEyOnNob3dDYXN0VGltZWZzNzp0Z0NvbG9ye24xO24xO24yO24xO24zO24wO31zMTc6dG90ZW1IaWRlRnJpZW5kbHlmczY6aGVpZ2h0bjEyO3M5OnNob3dMZXZlbHRzMTM6bGV2ZWxGb250U2l6ZW4xMztzMTA6c3RhY2tTcGVlZG4xMjtzMTI6aGVhbGVyUGFydHlZbjA7czExOnRnSGlnaGxpZ2h0ZnM5OnRnSGxDb2xvcntuMTtuMTtuMjtuMTtuMztuMTt9czU6Y2FzdFhuMTc7czEwOmRlYnVmZlNpemVuMzA7czEyOm5ldXRyYWxDb2xvcntuMTtuMC45NTtuMjtuMC44NTtuMztuMC4yO31zMTA6dG90ZW1JY29uc3RzMTU6ZGVidWZmQXJlbmFPbmx5ZnM3OmJnQ29sb3J7bjE7bjAuMTgwMzkyMTU2ODYyNzU7bjI7bjAuMTgwMzkyMTU2ODYyNzU7bjM7bjAuMTgwMzkyMTU2ODYyNzU7bjQ7bjAuODU7fXMxNDpjYXN0SHlicmlkVGludHtuMTtuMC45ODQzMTM3MjU0OTAyO24yO24wLjgzOTIxNTY4NjI3NDUxO24zO24wLjI0MzEzNzI1NDkwMTk2O31zMTc6Y2FzdExheW91dFJlZmluZWRzNzpvdXRzaWRlczEyOmNhc3RJY29uVGludHtuMTtuMTtuMjtuMC43Mjk0MTE3NjQ3MDU4ODtuMztuMC4xOTYwNzg0MzEzNzI1NTt9czIwOmNhc3ROb0ludGVycnVwdENvbG9ye24xO24wLjY7bjI7bjAuNjtuMztuMC42O31zODp0Z0JvcmRlcmZzMTE6dG90ZW1Cb3JkZXJmczE3OnN0eWxlQ2FzdFByb3RUaW50e24xO24wLjY5O24yO24wLjcyMjtuMztuMC43NTM7fXM2OmxldmVsWG4wO3MxMjpoZWFsZXJFbmVteVhuMDtzNzpnY2RTaXplbjIyO3M4OmFyZW5hSURzZnMxNTpjYXN0U3BhcmtIeWJyaWR0czU6d2lkdGhuMTIxO3M5OmNhc3RTcGFya3RzMTA6dG90ZW1GcmFtZXM4OmJsaXp6YXJkczk6Y2FzdFdpZHRobi0yMjtzMTY6Y2FzdENoYW5uZWxHcmVlbnRzMTE6aGVhbHRoVHJhaWxmczExOnRhcHBlZENvbG9ye24xO24wLjU7bjI7bjAuNTtuMztuMC41O31zMTY6ZGVidWZmU3dpcGVBbHBoYW4wLjY1O30="
 
 SP.PRESETS = {
 	{ id = "arena_mark", name = "Arena: aliados con marca",
@@ -1684,25 +1659,22 @@ SP.PRESETS = {
 		set = { barlessArena = 2, allyMarker = true, targetScale = 1.2,
 			debuffWidth = 32, debuffHeight = 32, healerEnemySize = 20 } },
 	{ id = "arena_both", name = "Arena: placas en ambos",
-		desc = "Rivales y tu equipo con placa. Los aliados salen en azul y algo mas pequenos.",
+		desc = "Rivales y tu equipo con placa. Los aliados salen en azul y algo más pequeños.",
 		set = { barlessArena = 0, friendlyScale = 0.85, targetScale = 1.2 } },
-	{ id = "blizzard", name = "Blizzard clasico",
-		desc = "El marco dorado de siempre para todos, mejorado.",
-		set = { shape = "old", classIcon = false, shadow = false, barlessArena = 0 } },
 	{ id = "minimal", name = "Minimalista",
 		desc = "Barras finas para los rivales y solo el nombre para tu equipo.",
 		set = { width = 110, height = 7, castHeight = 10, fontSize = 10, castFontSize = 7, showLevel = false,
 			classIcon = false, shadow = false, healthTrail = false, barlessArena = 3,
 			debuffWidth = 24, debuffHeight = 24, gcdWidth = 22, gcdHeight = 22 } },
 	{ id = "bg", name = "Campos de batalla", zone = "bg",
-		desc = "Para muchas placas: aliados solo con nombre, placas mas pequenas y menos efectos.",
+		desc = "Para muchas placas: aliados solo con nombre, placas más pequeñas y menos efectos.",
 		set = { scale = 0.9, barlessBG = 3, friendlyScale = 0.75, nonTargetAlpha = 0.5,
 			healthTrail = false, gcd = false } },
 	{ id = "hemswork", name = "Perfil de Hemswork",
-		desc = "La configuracion que usa Hemswork, el autor del addon.",
+		desc = "La configuración que usa Hemswork, el autor del addon.",
 		import = HEMSWORK_PROFILE },
 	{ id = "modernThin", name = "Moderno WotLK Style",
-		desc = "WotLK Classic fino con nivel separado y castbar de borde Refined.",
+		desc = "WotLK Classic fino con nivel separado y barra de lanzamiento con borde Refined.",
 		import = MODERN_PROFILE },
 }
 
@@ -1748,7 +1720,7 @@ function SP.ApplyPreset(id)
 	for _, p in ipairs(SP.PRESETS) do if p.id == id then preset = p end end
 	if not preset then return end
 	local cfg = SP.cfg
-	local keep = { "language", "setupDone", "spellOverrides", "customSpells", "totems" }
+	local keep = { "setupDone", "spellOverrides", "customSpells", "totems" }
 	local saved = {}
 	for _, k in ipairs(keep) do saved[k] = cfg[k] end
 	if preset.import then
@@ -1783,7 +1755,7 @@ StaticPopupDialogs["HEMSWORKPLATES_PRESET"] = {
 
 local function AskPreset(p)
 	local d = StaticPopup_Show("HEMSWORKPLATES_PRESET",
-		string.format(T("Aplicar el perfil \"%s\"? Tus ajustes actuales se reemplazan (puedes exportarlos antes en Perfiles)."), T(p.name)))
+		string.format(T("¿Aplicar el perfil \"%s\"? Tus ajustes actuales se reemplazan (puedes exportarlos antes en Perfiles)."), T(p.name)))
 	if d then d.data = p.id end
 end
 
@@ -1885,9 +1857,9 @@ local function BuildHomePage(L)
 	end, true)
 	L.y = L.y - used
 
-	L:Header(T("Tu configuracion"))
+	L:Header(T("Tu configuración"))
 	L:Button(T("Importar / exportar perfil"), function() SP.ShowProfiles() end,
-		"Copia tu configuracion como texto para pasarla a otro personaje o cuenta, o pega la de otra persona.")
+		"Copia tu configuración como texto para pasarla a otro personaje o cuenta, o pega la de otra persona.")
 	L:Button(T("Restablecer todo"), function()
 		SP.Reset()
 		for _, w in ipairs(widgets) do w:Refresh() end
@@ -1896,22 +1868,22 @@ local function BuildHomePage(L)
 	end, "Vuelve todas las opciones a sus valores por defecto.")
 
 	L:Header(T("Ayuda"))
-	L:Button(T("Asistente de configuracion"), function() SP.ShowWizard() end,
-		"Tres pasos: idioma, perfil y tamano. Lo puedes repetir cuando quieras con /hms setup.")
-	L:Button(T("Probar en mi target"), function() SP.TestTarget() end,
-		"Muestra durante 8 s un cast, un debuff, el GCD y la cruz de healer en la placa de tu target, para ver donde queda todo.")
+	L:Button(T("Asistente de configuración"), function() SP.ShowWizard() end,
+		"Elegí un perfil y el tamaño de las placas. Podés repetirlo con /hms setup.")
+	L:Button(T("Probar en mi objetivo"), function() SP.TestTarget() end,
+		"Muestra durante 8 s un lanzamiento, un perjuicio, el GCD y la cruz de sanador en la placa de tu objetivo, para ver dónde queda todo.")
 end
 
 -- menu: las secciones de arriba y, abajo y mas discretas, las de listas y avanzado
 local SECTIONS = {
 	{ "Perfiles", BuildHomePage },
 	{ "Placa", BuildPlatePage },
-	{ "Castbar", BuildCastPage },
+	{ "Lanzamiento", BuildCastPage },
 	{ "Iconos", BuildIconsPage },
 	{ "Arena y grupo", BuildArenaPage },
 	{ "Colores", BuildColorsPage },
 	{ "Hechizos", BuildSpellsPage, flat = true, bottom = true },
-	{ "Totems", BuildTotemsPage, flat = true, bottom = true },
+	{ "Tótems", BuildTotemsPage, flat = true, bottom = true },
 	{ "Avanzado", BuildAdvancedPage, bottom = true },
 }
 
@@ -1920,6 +1892,9 @@ local SIDE_W, W, H = 150, 720, 560
 -- quita mayusculas, acentos y codigos de color para comparar al buscar
 local ACCENTS = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ú"] = "u", ["ñ"] = "n", ["ü"] = "u",
 	["Á"] = "a", ["É"] = "e", ["Í"] = "i", ["Ó"] = "o", ["Ú"] = "u", ["Ñ"] = "n" }
+-- Si buscás una opción por el nombre en inglés, igual la encontrás.
+local searchAliases = { healer = "sanador", healers = "sanadores", target = "objetivo",
+	focus = "foco", cast = "lanzamiento", castbar = "lanzamiento", debuff = "perjuicio" }
 local function Norm(s)
 	s = string.gsub(s or "", "|c%x%x%x%x%x%x%x%x", "")
 	s = string.gsub(s, "|r", "")
@@ -2025,7 +2000,7 @@ local function BuildFrame()
 	search:SetFontObject("GameFontHighlightSmall")
 	local ph = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	ph:SetPoint("LEFT", 2, 0)
-	ph:SetText(T("Buscar opcion..."))
+	ph:SetText(T("Buscar opción..."))
 	search:SetScript("OnEditFocusGained", function() ph:Hide() end)
 	search:SetScript("OnEditFocusLost", function(self) if (self:GetText() or "") == "" then ph:Show() end end)
 	search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
@@ -2208,6 +2183,7 @@ local function BuildFrame()
 	search:SetScript("OnTextChanged", function(self)
 		if ignore then return end
 		local q = Norm(self:GetText())
+		if SP.spanish then q = searchAliases[q] or q end
 		if #q >= 2 then
 			ShowResults(q)
 		elseif results:IsShown() then
@@ -2238,10 +2214,8 @@ function SP.OpenConfig()
 end
 
 ------------------------------ ASISTENTE ----------------------------
--- tres pasos (idioma, perfil y tamano) la primera vez que se entra con el
--- addon, o con /hms setup. Los textos se rehacen si cambias el idioma.
 local wizard
-local SIZE_OPTIONS = { { "Pequeno", 0.85 }, { "Mediano", 1 }, { "Grande", 1.2 } }
+local SIZE_OPTIONS = { { "Pequeño", 0.85 }, { "Mediano", 1 }, { "Grande", 1.2 } }
 
 function SP.ShowWizard()
 	if not SP.cfg then return end
@@ -2262,17 +2236,12 @@ function SP.ShowWizard()
 	Skin(f)
 	tinsert(UISpecialFrames, "HemsworkPlatesWizard")
 
-	local labels = {} -- { fontstring o boton, texto en espanol }
-	local function Label(obj, key) labels[#labels + 1] = { obj, key }; obj:SetText(T(key)) end
-	local function Relabel()
-		for _, l in ipairs(labels) do l[1]:SetText(T(l[2])) end
-		RefreshCards()
-	end
+	local function Label(obj, key) obj:SetText(T(key)) end
 
 	local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	title:SetPoint("TOP", 0, -14)
 	title:SetTextColor(ACCENT[1], ACCENT[2], ACCENT[3])
-	Label(title, "Configuracion rapida")
+	Label(title, "Configuración rápida")
 	local stepText = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	stepText:SetPoint("TOP", 0, -36)
 	local ask = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -2304,16 +2273,6 @@ function SP.ShowWizard()
 		end
 	end
 
-	Choices({ { name = "Español", value = "es" }, { name = "English", value = "en" }, { name = "Automatico", value = "auto" } },
-		function(o)
-			SP.cfg.language = o.value
-			if SP.UpdateLanguage then SP.UpdateLanguage() end
-			Relabel()
-			f.Go(1)
-			Apply()
-		end)
-
-	-- paso 2: las mismas tarjetas que en Perfiles; aqui se aplican sin preguntar
 	local box = StepBox()
 	CardGrid(box, 4, 0, function(p) SP.ApplyPreset(p.id) end, function(card, p) Label(card.title, p.name) end)
 
@@ -2324,14 +2283,14 @@ function SP.ShowWizard()
 		Apply()
 	end)
 
-	local ASK = { "Elige el idioma", "Elige un perfil para empezar", "Elige el tamano de las placas" }
+	local ASK = { "Elige un perfil para empezar", "Elige el tamaño de las placas" }
 	local back = FlatButton(f, 100, 24, "")
 	local nextB = FlatButton(f, 120, 24, "")
 	local skip = FlatButton(f, 100, 24, "")
 	back:SetPoint("BOTTOMLEFT", 14, 12)
 	skip:SetPoint("BOTTOM", 0, 12)
 	nextB:SetPoint("BOTTOMRIGHT", -14, 12)
-	Label(back, "Atras")
+	Label(back, "Atrás")
 	Label(skip, "Saltar")
 
 	local cur = 1
@@ -2388,7 +2347,7 @@ iop:SetScript("OnShow", function(self)
 	d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -10)
 	d:SetWidth(380)
 	d:SetJustifyH("LEFT")
-	d:SetText(T("Las opciones de HemsworkPlates estan en su propia ventana."))
+	d:SetText(T("Las opciones de HemsworkPlates están en su propia ventana."))
 	local function Btn(text, y, onClick)
 		local b = CreateFrame("Button", nil, self, "UIPanelButtonTemplate")
 		b:SetWidth(220)
@@ -2402,11 +2361,11 @@ iop:SetScript("OnShow", function(self)
 		end)
 	end
 	Btn(T("Abrir opciones"), -80, SP.OpenConfig)
-	Btn(T("Asistente de configuracion"), -110, SP.ShowWizard)
+	Btn(T("Asistente de configuración"), -110, SP.ShowWizard)
 	local c = self:CreateFontString(nil, "OVERLAY", "GameFontDisable")
 	c:SetPoint("TOPLEFT", 16, -150)
 	c:SetWidth(380)
 	c:SetJustifyH("LEFT")
-	c:SetText(T("Comandos: /hms abre las opciones, /hms setup el asistente y /hms test prueba los iconos en tu target."))
+	c:SetText(T("Comandos: /hms abre las opciones, /hms setup el asistente y /hms test prueba los iconos en tu objetivo."))
 end)
 if InterfaceOptions_AddCategory then InterfaceOptions_AddCategory(iop) end

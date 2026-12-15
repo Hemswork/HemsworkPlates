@@ -96,18 +96,12 @@ res['reutilizada: nombre nuevo'] = s4.nameStr == 'Lobo'
 res['reutilizada: opaca'] = s4._alpha == 1
 res['reutilizada: sin debuff'] = (s4.debuff is None) or not s4.debuff._shown
 
-# ---------------- opciones del estilo Classic ----------------
-SP.cfg.shape = 'modern'; SP.cfg.classicBorder = 6; SP.cfg.classicBright = 1; SP.Refresh(); frames(g, 5)
-ob6 = abs(s1.outline.f._pts[1][4]); c = s1.fillp.m._color; full = [c[1], c[2], c[3]]
-SP.cfg.classicBorder = 3; SP.cfg.classicBright = 0.5; SP.Refresh(); frames(g, 5)
-ob3 = abs(s1.outline.f._pts[1][4]); c = s1.fillp.m._color; half = [c[1], c[2], c[3]]
-res['Classic: el grosor del borde se aplica'] = ob3 > 0 and abs(ob6 / ob3 - 2) < 1e-6
-res['Classic: brillo al 50% = color a la mitad'] = all(abs(half[i] - full[i] * 0.5) < 1e-6 for i in range(3)) and max(full[:3]) > 0.5
-res['Classic: las puntas con el mismo brillo'] = all(abs(s1.fillp.caps[1]._color[i + 1] - half[i]) < 1e-6 for i in range(3))
-ob = ob3
-SP.cfg.shape = 'classic'; SP.Refresh(); frames(g, 5)
-c2 = s1.fillp.m._color
-res['Clasico: color sin oscurecer'] = max(c2[1], c2[2], c2[3]) > 0.6 and abs(s1.outline.f._pts[1][4]) < ob
+# Las configuraciones anteriores conservan sus medidas y colores.
+for shape in ('old', 'modern'):
+    db = L.table_from(dict(shape=shape, width=135, classicBright=0.5, classicBorder=7, activePreset='blizzard'))
+    SP.NormalizeStyle(db)
+    res['migrar ' + shape] = (db.shape == 'classic' and db.width == 135 and db.activePreset is None
+                               and db.classicBorder is None and db.classicBright is None)
 
 errs = [m for m in g.LOG.values() if 'error' in m.lower()]
 

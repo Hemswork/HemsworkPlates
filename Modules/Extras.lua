@@ -52,6 +52,8 @@ function SP.NpcListed(name)
 	local src = SP.cfg.npcFilterList or ""
 	if npcSrc ~= src then
 		npcSrc, npcSet = src, {}
+		-- Algunos reinos dejan los nombres en inglés aunque el cliente esté en español.
+		if src == SP.npcNames then src = src .. ", " .. SP.otherNpcNames end
 		for raw in string.gmatch(src, "[^,]+") do
 			local part = strtrim(raw)
 			if part ~= "" then npcSet[strlower(part)] = true end

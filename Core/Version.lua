@@ -60,7 +60,7 @@ local function OnVersion(remote, sender)
 		if not warned then
 			warned = true
 			DEFAULT_CHAT_FRAME:AddMessage(string.format(
-				T("|cff66ccffHemsworkPlates:|r hay una version nueva (|cffffffff%s|r, tienes la %s). Descargala en |cffffffff%s|r"),
+				T("|cff66ccffHemsworkPlates:|r hay una versión nueva (|cffffffff%s|r, tienes la %s). Descárgala en |cffffffff%s|r"),
 				remote, MY, URL))
 		end
 	elseif Newer(MY, remote) and sender then

@@ -197,7 +197,7 @@ ev:SetScript("OnEvent", function(_, event, unit, spellName, ...)
 		if not SP.warnedGCD and IsAddOnLoaded("NamePlateArenaGCDs") then
 			SP.warnedGCD = true
 			DEFAULT_CHAT_FRAME:AddMessage(SP.T("|cffffaa00HemsworkPlates:|r el addon |cffffffffNamePlateArenaGCDs|r sigue activo. ")
-				.. SP.T("HemsworkPlates ya incluye el GCD de arena: desactivalo en la lista de AddOns para no ver los iconos dos veces."))
+				.. SP.T("HemsworkPlates ya incluye el GCD de arena: desactívalo en la lista de AddOns para no ver los iconos dos veces."))
 		end
 		return
 	end
@@ -239,7 +239,7 @@ end)
 -- prueba: GCD de 15 s en tu target para colocar el icono fuera de arena
 function SP.TestGCD()
 	if not UnitExists("target") then
-		DEFAULT_CHAT_FRAME:AddMessage(SP.T("|cff66ccffHemsworkPlates:|r pon de target a alguien con placa visible."))
+		DEFAULT_CHAT_FRAME:AddMessage(SP.T("|cff66ccffHemsworkPlates:|r seleccioná a alguien con placa visible."))
 		return
 	end
 	gcdSerial = gcdSerial + 1

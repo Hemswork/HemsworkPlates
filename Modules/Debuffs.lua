@@ -539,9 +539,8 @@ function SP.PlaceSideIcon(f, sp, side, fs, px, innerW, dx, dy)
 		clear = clear + (sp.clsSpace or 0)
 		f:SetPoint("RIGHT", sp, "LEFT", -snap(clear + extra) + snap(dx), snap(dy))
 	else
-		-- hueco para el nivel (en el Antiguo, la cajita del marco dorado)
+		-- espacio para el nivel
 		local clear = fs * 1.6 + 8
-		if cfg.shape == "old" then clear = 21.1 * sp:GetWidth() / 102.91 + 4 end
 		f:SetPoint("LEFT", sp, "RIGHT", snap(clear + extra) + snap(dx), snap(dy))
 	end
 end

@@ -112,13 +112,12 @@ frames(3)
 print('cruz de healer en Cura:', g.P2.sp.heal._shown, ' en Picaro:', sp.heal._shown)
 assert g.P2.sp.heal._shown and not sp.heal._shown
 
-# --- estilos: Antiguo, Clasico y un perfil viejo con "round" ---
-for shape in ['old', 'classic', 'round']:
+# Los perfiles viejos vuelven a la placa clásica.
+for shape in ['old', 'modern', 'round', 'classic']:
     SP.cfg.shape = shape
     SP.Refresh()
     frames(3)
-    print('estilo %-7s -> queda %-7s  contorno=%s marco dorado=%s' % (shape, SP.cfg.shape, sp.outline.f._shown, sp.border._shown))
-assert SP.cfg.shape == 'classic'
+    assert SP.cfg.shape == 'classic' and sp.outline.f._shown and not sp.border._shown
 
 # --- opciones guardadas viejas se limpian ---
 for k in ['borderSize', 'levelOffset', 'castIconSize', 'borderColor', 'castExtraWidth', 'targetBorderColor', 'hoverBorderColor']:
@@ -146,7 +145,7 @@ for p in SP.PRESETS.values():
     if p.id == 'arena_both':
         assert al.mode == 'normal' and not al.ally._shown and al.fillp.f._shown
     if p.id == 'hemswork':
-        assert c.shape == 'old' and c.scale == 0.8 and c.texture == SP.defaults.texture, 'sin Gladdy usa la textura de Blizzard'
+        assert c.shape == 'classic' and c.scale == 0.8 and c.texture == SP.defaults.texture, 'sin Gladdy usa la textura de Blizzard'
 assert SP.cfg.shape == mine_shape, 'pintar las vistas previas no debe cambiar tu config'
 
 # --- marca sobre aliados en placas de verdad ---
@@ -176,17 +175,15 @@ print('tras la prueba: cast=%s cruz=%s' % (sp.cast._shown, sp.heal._shown))
 assert not sp.cast._shown and not sp.heal._shown
 
 # --- perfiles ya hechos ---
-SP.cfg.language = 'en'
 for p in SP.PRESETS.values():
     SP.ApplyPreset(p.id)
     frames(2)
-    print('perfil %-9s -> estilo=%s escala=%s alto=%s idioma=%s' % (p.id, SP.cfg.shape, SP.cfg.scale, SP.cfg.height, SP.cfg.language))
-    assert SP.cfg.language == 'en', 'el perfil no debe cambiar el idioma'
+    print('perfil %-9s -> estilo=%s escala=%s alto=%s' % (p.id, SP.cfg.shape, SP.cfg.scale, SP.cfg.height))
+    assert SP.cfg.language is None, 'el perfil no debe cambiar el idioma'
     for k, v in (p.set.items() if p.set else []):
         assert SP.cfg[k] == v, (p.id, k)
     if p.id == 'hemswork':
-        assert SP.cfg.shape == 'old' and SP.cfg.width == 128 and SP.cfg.fontSize == 20
-SP.cfg.language = 'auto'
+        assert SP.cfg.shape == 'classic' and SP.cfg.width == 128 and SP.cfg.fontSize == 20
 SP.ApplyPreset('classic')
 
 # --- buscador ---
@@ -220,7 +217,7 @@ sb._scripts.OnTextChanged(sb)
 SP.ShowWizard()
 wz = g.HemsworkPlatesWizard
 assert wz and wz._shown
-wz.Go(2); wz.Go(3)
+wz.Go(2)
 wz.Hide(wz)
 print('asistente: visto y cerrado -> setupDone =', SP.cfg.setupDone)
 assert SP.cfg.setupDone

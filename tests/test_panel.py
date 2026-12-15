@@ -1,4 +1,4 @@
-# Panel nuevo: menu, filas, interruptores, "Mas opciones", buscador y tarjetas "En uso"
+# Panel nuevo: menu, filas, interruptores, "Más opciones", buscador y tarjetas "En uso"
 import os as _os
 _HERE = _os.path.dirname(_os.path.abspath(__file__)) + '/'
 _ROOT = _os.path.dirname(_HERE.rstrip('/')) + '/'  # carpeta del addon
@@ -44,9 +44,9 @@ print('interruptor "Centrar sobre la cabeza": %s -> %s, perfil en uso: %s' % (be
 assert SP.cfg.centerPlate != before and SP.cfg.activePreset is None
 assert not [c for c in cards if c.status._text == 'En uso'], 'al tocar algo ya no esta "En uso"'
 
-# --- "Mas opciones": plegado por defecto, al pulsar crece la pagina ---
+# --- "Más opciones": plegado por defecto, al pulsar crece la pagina ---
 more = L.eval('''Find(function(f) return f._kind == "Button" and f._scripts.OnClick and f._regions[2] and f._regions[2]._text
-  and string.find(f._regions[2]._text, "Mas opciones", 1, true) end)''')
+  and string.find(f._regions[2]._text, "Más opciones", 1, true) end)''')
 label = more._regions[2]
 blk = L.eval('function(more) local p = more._parent._parent; return p end')(more)
 h0 = blk._h
@@ -63,11 +63,11 @@ sb._text = 'sombra'
 sb._scripts.OnTextChanged(sb)
 rows = list(L.eval('FindAll(function(f) return f._kind == "Button" and f.e and f._shown end)').values())
 print('buscar "sombra":', [r.text._text for r in rows])
-target = [r for r in rows if 'Tamano de la sombra' in r.text._text][0]
+target = [r for r in rows if 'Tamaño de la sombra' in r.text._text][0]
 grp = target.e.block.group
 assert grp and not grp.open
 target._scripts.OnClick(target)
-print('tras elegir "Tamano de la sombra": grupo abierto =', grp.open, ' seccion =', cf.selected)
+print('tras elegir "Tamaño de la sombra": grupo abierto =', grp.open, ' seccion =', cf.selected)
 assert grp.open and cf.selected == 2
 
 errs = [m for m in g.LOG.values() if 'error' in m.lower()]

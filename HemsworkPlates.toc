@@ -1,6 +1,8 @@
 ## Interface: 30300
 ## Title: HemsworkPlates
-## Notes: Nameplates estilo WotLK Classic para arenas (version Warmane, no requiere Awesome WotLK). Opciones: /hms
+## Notes: Arena nameplates for Warmane. No Awesome WotLK required. Options: /hms
+## Notes-esES: Placas para arenas en Warmane. No requiere Awesome WotLK. Opciones: /hms
+## Notes-esMX: Placas para arenas en Warmane. No requiere Awesome WotLK. Opciones: /hms
 ## Author: Hemswork
 ## Version: 1.4.1
 ## SavedVariables: HemsworkPlatesDB, HemsworkPlatesBackup

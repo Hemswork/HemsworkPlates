@@ -10,9 +10,8 @@ SP.Refresh = function() end -- se reemplaza mas abajo
 local function T(s) return SP.T and SP.T(s) or s end
 
 local defaults = {
-	language = "auto", -- "auto" (segun el cliente), "es" o "en"
 	setupDone = false, -- false = sale el asistente al entrar
-	shape = "classic", -- classic, modern (redonda), old o modernThin
+	shape = "classic", -- classic o modernThin
 	castStyle = "classic",
 	styleTint = { 0.816, 0.675, 0 }, levelX = 0, levelY = 0,
 	enemyScale = 1, enHighlight = false, enHlAlpha = 0.2, enHlColor = { 1, 1, 1 },
@@ -40,7 +39,7 @@ local defaults = {
 	levelFontSize = 11, -- tamano de letra del nivel (el "80")
 	nameWidth = 150, -- ancho max. del nombre, lo que no quepa se corta con ...
 	-- tintes de borde como en RBP (blanco = sin tocar)
-	borderTint = { 1, 1, 1 },              -- marco dorado (estilo Antiguo)
+
 	castBorderTint = { 1, 1, 1 },          -- marco plateado del castbar
 	castProtectedBorderTint = { 1, 1, 1 }, -- marco con escudo (no interrumpible)
 	offsetX = 0, offsetY = 0, -- mover la placa entera
@@ -78,11 +77,10 @@ local defaults = {
 	rangeFade = false, rangeAlpha = 0.4,
 	-- imagenes del mago: placa sin numero ni nada, y mas transparente
 	cloneFade = true, cloneAlpha = 0.4,
-	-- estilo "Por defecto de WotLK Classic": grosor del borde y brillo de la barra
-	classicBorder = 4, classicBright = 0.72,
+
 	totemImportant = false, totemImportantScale = 1.4,
 	npcFilter = false, npcFilterMode = "fade", npcFadeAlpha = 0.3,
-	npcFilterList = "Venomous Snake, Viper, Spirit Wolf, Army of the Dead Ghoul, Treant",
+	npcFilterList = SP.npcNames,
 	arenaSpec = false, debuffTypeBorder = false, hideMaxLevel = false,
 	healthFormat = 1, healthHideMax = true,
 	-- arenaIDPos: "left" a la izquierda de la barra o "name" en vez del nombre
@@ -151,12 +149,15 @@ local function DeepCopy(t)
 	return c
 end
 
--- Ojo con "modern". En la 1.4 es la redonda y en los perfiles viejos
--- también podía ser la fina. El dato de las esquinas nos saca de la duda.
+-- En las primeras pruebas la placa fina se guardaba como "modern".
 function SP.NormalizeStyle(c)
+	c.language, c.classicBorder, c.classicBright, c.borderTint = nil, nil, nil, nil
+	if c.npcFilterList == SP.otherNpcNames then c.npcFilterList = SP.npcNames end
+	if c.activePreset == "blizzard" then c.activePreset = nil end
 	c.castSuccess, c.castSuccessHold, c.castSuccessColor, c.castFade = nil, nil, nil, nil
 	local thin = c.modernCorners == "mage" or (not c.modernCorners and c.modernMageApplied)
 	if c.shape == "modern" and thin then c.shape = "modernThin" end
+	if c.shape ~= "modernThin" then c.shape = "classic" end
 	c.modernCorners, c.modernMageApplied, c.modernOldMargin = nil, nil, nil
 	if c.castStyle ~= "hybrid" and c.castStyle ~= "classic" then
 		c.castStyle = c.shape == "modernThin" and "hybrid" or "classic"
@@ -199,7 +200,7 @@ local RAID_ICONS = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 
 -- Texturas originales de las nameplates de WotLK
-local HP_BORDER   = "Interface\\Tooltips\\Nameplate-Border"
+
 local CAST_BORDER = "Interface\\CastingBar\\UI-CastingBar-Border-Small"
 local CAST_SHIELD = "Interface\\CastingBar\\UI-CastingBar-Small-Shield"
 local CAST_SPARK  = "Interface\\CastingBar\\UI-CastingBar-Spark"
@@ -208,9 +209,6 @@ local CLASS_ICONS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Class
 local ROLE_ICONS  = "Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES" -- cruz verde de sanador
 -- sombra 32x32: esquinas = cuartos de la imagen, lados = la fila/columna del medio
 local SHADOW      = "Interface\\AddOns\\" .. addonName .. "\\Media\\shadow.tga"
--- barra del estilo de WotLK Classic: el centro y los extremos redondeados, con el mismo brillo
-local CLASSIC_BAR = "Interface\\AddOns\\" .. addonName .. "\\Media\\classic_bar.tga"
-local CLASSIC_CAP = "Interface\\AddOns\\" .. addonName .. "\\Media\\classic_cap.tga"
 
 -- medidas por defecto por si no se pudo medir la placa nativa
 -- x/y/w/h hueco de la barra, lx/ly centro del nivel,
@@ -219,12 +217,6 @@ local GEO_FALLBACK = {
 	hp   = { bw = 128, bh = 32, x = 4,  y = 11, w = 101, h = 10, lx = 116, ly = 16 },
 	cast = { bw = 128, bh = 32, x = 23, y = 11, w = 101, h = 10, ix = 12, iy = 16, is = 14, ox = 0, oy = -9 },
 }
-
-local function Geo(part)
-	local g = cfg.geo and cfg.geo[part]
-	if g and g.w and g.w > 0 and g.h and g.h > 0 then return g end
-	return GEO_FALLBACK[part]
-end
 
 -------------------------- TOTEMS / ZONAS --------------------------
 -- totems por elemento. GetSpellInfo me da el nombre ya traducido (el mismo
@@ -327,7 +319,7 @@ local function SafeCall(fn, plate)
 	local ok, err = pcall(fn, plate)
 	if not ok and not reported[err] then
 		reported[err] = true
-		DEFAULT_CHAT_FRAME:AddMessage("|cffff5555HemsworkPlates error:|r " .. tostring(err))
+		DEFAULT_CHAT_FRAME:AddMessage(T("|cffff5555Error de HemsworkPlates:|r ") .. tostring(err))
 	end
 end
 
@@ -572,89 +564,15 @@ local function NewPill(parent, level)
 end
 
 local function ColorPill(p, r, g, b, a)
-	-- dim = brillo de la barra en el estilo Classic (1 = el color tal cual)
-	local d = p.dim
-	if d then r, g, b = r * d, g * d, b * d end
 	p.m:SetVertexColor(r, g, b, a or 1)
-	if p.caps then
-		for _, t in ipairs(p.caps) do t:SetVertexColor(r, g, b, a or 1) end
-	end
 end
 SP.ColorPill = ColorPill
-
--- Esquinas redondeadas. En 3.3.5 no hay mascaras, asi que la barra se parte en
--- tres: un extremo a cada lado (sacados de classic_cap, un rectangulo con las
--- esquinas redondas) y el centro con classic_bar. Las dos texturas tienen el
--- mismo brillo, asi que no se nota el corte. El extremo derecho solo asoma
--- cuando el relleno llega al final: queda recortado igual que con mascara.
--- rr = radio (nil = barra cuadrada de siempre), rw = ancho de la barra entera
-local CAP_U = 0.45 -- lo que ocupa cada extremo dentro de classic_cap
-local function RoundPill(p, rr, rw)
-	p.rr, p.rw = rr, rw
-	if rr and not p.caps then
-		local r, g, b, a = p.m:GetVertexColor()
-		p.caps = {}
-		for i = 1, 2 do
-			local t = p.f:CreateTexture(nil, "ARTWORK")
-			t:SetTexture(CLASSIC_CAP)
-			t:SetVertexColor(r, g, b, a)
-			p.caps[i] = t
-		end
-	end
-	if rr then
-		p.m:SetTexture(CLASSIC_BAR)
-	elseif p.caps then
-		for _, t in ipairs(p.caps) do t:Hide() end
-		p.m:ClearAllPoints()
-		p.m:SetAllPoints(p.f)
-		p.m:Show()
-	end
-end
-
-local function PillPiece(p, t, x, width, u1, u2)
-	if width <= 0.01 then t:Hide() return end
-	t:ClearAllPoints()
-	t:SetPoint("TOPLEFT", p.f, "TOPLEFT", x, 0)
-	t:SetPoint("BOTTOMLEFT", p.f, "BOTTOMLEFT", x, 0)
-	t:SetWidth(width)
-	if u1 then t:SetTexCoord(u1, u2, 0, 1) end
-	t:Show()
-end
-
--- fw = lo que mide el relleno ahora mismo
-local function ShapeRound(p, fw)
-	local r, w = p.rr, p.rw
-	local lw, rs = math.min(fw, r), math.max(fw - (w - r), 0)
-	PillPiece(p, p.caps[1], 0, lw, 0, CAP_U * lw / r)
-	PillPiece(p, p.m, r, math.min(fw, w - r) - r)
-	PillPiece(p, p.caps[2], w - r, rs, 1 - CAP_U, 1 - CAP_U + CAP_U * rs / r)
-end
 
 local function SetFill(p, w, pct)
 	if not pct or pct ~= pct or pct <= 0 then p.f:Hide() return end
 	if pct > 1 then pct = 1 end
-	p.pct = pct
 	p.f:SetWidth(w * pct)
-	if p.rr then ShapeRound(p, w * pct) end
 	p.f:Show()
-end
-
--- el hueco del nivel solo se abre si hay algo dentro
-local function SyncLevelBadge(sp)
-	local t = sp.level:GetText()
-	local on = sp.nameLeft and sp.level:IsShown() and ((t and t ~= "") or sp.boss:IsShown())
-	Toggle(sp.lvbg, on)
-	-- en el estilo de WotLK Classic el borde envuelve tambien el nivel, que va
-	-- sobre el mismo negro del borde a la derecha de la barra
-	local o, b = sp.outline, sp.olB
-	if sp.nameLeft and o.rr and b then
-		local ext = on and sp.olExt or 0
-		o.f:ClearAllPoints()
-		o.f:SetPoint("TOPLEFT", sp, "TOPLEFT", -b, b)
-		o.f:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", b + ext, -b)
-		o.rw = sp.fw + 2 * b + ext
-		ShapeRound(o, o.rw)
-	end
 end
 
 -- trozos de la sombra: 4 esquinas y luego arriba, abajo, izq, der
@@ -769,14 +687,6 @@ function SP.StyleIconBorder(owner, icon, edge, size, px, h, frame)
 	edge:SetAllPoints(icon)
 end
 
--- Coloca una textura de borde Blizzard alrededor del hueco de la barra
-local function PlaceClassicBorder(tex, owner, g, sx, sy, px)
-	tex:ClearAllPoints()
-	tex:SetWidth(SnapSize(g.bw * sx, px))
-	tex:SetHeight(SnapSize(g.bh * sy, px))
-	tex:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", Snap(-g.x * sx, px), Snap(-g.y * sy, px))
-end
-
 local MEDIA = "Interface\\AddOns\\" .. addonName .. "\\Media\\"
 
 -- Si estirás toda la textura, las puntas quedan achatadas. Acá solo
@@ -832,15 +742,8 @@ local function Restyle(plate)
 	local sp = plate.sp
 	if not sp then return end
 	perf.restyle = perf.restyle + 1
-	-- "old" es la placa de siempre con el marco dorado; el castbar y lo demas
-	-- va igual que en "classic"
-	-- perfiles viejos con Cuadrada/Redonda pasan a Clasico
-	if cfg.shape ~= "old" and cfg.shape ~= "classic" and cfg.shape ~= "modern" and cfg.shape ~= "modernThin" then cfg.shape = "classic" end
 	local thin = cfg.shape == "modernThin"
-	local native = cfg.shape == "old" or thin -- las dos calzan en el marco original
-	-- "modern" = la placa por defecto de WotLK Classic: barra con los lados
-	-- redondeados, borde grueso que tambien envuelve el nivel
-	sp.nameLeft = cfg.shape == "modern"
+	if not thin then cfg.shape = "classic" end
 	local fs, outline = cfg.fontSize, cfg.fontOutline
 
 	sp:SetScale(cfg.scale * (sp.scaleMul or 1))
@@ -899,41 +802,13 @@ local function Restyle(plate)
 	cb.time:ClearAllPoints()
 
 	local one = SnapSize(1, px)
-	local oldGap = 0
-	-- lados bien redondeados como la barra de WotLK Classic (radio = 45% de la altura)
-	local round = (not native and sp.nameLeft) and SnapSize(math.max(h * 0.45, 2), px) or nil
-	-- en este estilo el borde es grueso (4px por defecto), como en Classic
-	local ob = round and math.max(math.floor((tonumber(cfg.classicBorder) or 4) + 0.5), 1) * one or one
-	-- el brillo de la barra solo cambia en este estilo; al cambiarlo hay que repintarla
-	local dim = round and (tonumber(cfg.classicBright) or 0.72) or nil
-	if sp.fillp.dim ~= dim then
-		sp.fillp.dim, sp.trail.dim = dim, dim
-		sp.cr = nil
-	end
-	sp.olB = ob
-	RoundPill(sp.outline, round and round + ob, w + 2 * ob)
-	for _, pp in ipairs({ sp.bgp, sp.fillp, sp.trail }) do RoundPill(pp, round, w) end
-	if not round then
-		-- al volver a la barra cuadrada, el fondo y el contorno son lisos otra vez
-		sp.bgp.m:SetTexture(FLAT)
-		sp.outline.m:SetTexture(FLAT)
-	end
-	if round then
-		ShapeRound(sp.outline, w + 2 * ob)
-		ShapeRound(sp.bgp, w)
-		-- el relleno se recoloca con el ancho nuevo
-		for _, pp in ipairs({ sp.fillp, sp.trail }) do
-			if pp.pct and pp.f:IsShown() then SetFill(pp, w, pp.pct) end
-		end
-	end
-	if native then
-		-- marco dorado original (Nameplate-Border 128x32) con las medidas de la placa
-		-- nativa: barra de 102.91x8.99 en x=3.97 y=4, nivel a 9.15 del final.
-		-- Son las mismas que usa RefinedBlizzPlates
+	local gap = 0
+	if thin then
+		-- El marco fino se dibujó sobre una barra de 102.91 por 8.99.
 		local sx, sy = w / 102.91, h / 8.99
 		sp.outline.f:Hide()
-		sp.border:SetTexture(thin and MEDIA .. "WotLKThin.tga" or HP_BORDER)
-		local bt = thin and cfg.styleTint or cfg.borderTint
+		sp.border:SetTexture(MEDIA .. "WotLKThin.tga")
+		local bt = cfg.styleTint
 		sp.border:SetVertexColor(bt[1], bt[2], bt[3], 1)
 		sp.border:ClearAllPoints()
 		sp.border:SetWidth(SnapSize(128 * sx, px))
@@ -947,39 +822,24 @@ local function Restyle(plate)
 		sp.name:SetWidth(cfg.nameWidth + 6)
 		sp.level:ClearAllPoints()
 		-- En la fina el nivel va un toque más pegado a la barra (9.15 - 0.8).
-		local lx = thin and (8.35 * sx + cfg.levelX) or 9.15 * sx
-		sp.level:SetPoint("CENTER", sp, "RIGHT", Snap(lx, px), Snap(0.57 * sy + (thin and cfg.levelY or 0), px))
-		oldGap = Snap(4 * sy, px) -- el marco dorado baja ~4 por debajo de la barra
+		local lx = 8.35 * sx + cfg.levelX
+		sp.level:SetPoint("CENTER", sp, "RIGHT", Snap(lx, px), Snap(0.57 * sy + cfg.levelY, px))
+		gap = Snap(4 * sy, px)
 	else
 		-- vida con borde negro de 1px, como en WotLK Classic
 		sp.border:Hide()
 		sp.outline.f:ClearAllPoints()
-		sp.outline.f:SetPoint("TOPLEFT", sp, "TOPLEFT", -ob, ob)
-		sp.outline.f:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", ob, -ob)
+		sp.outline.f:SetPoint("TOPLEFT", sp, "TOPLEFT", -one, one)
+		sp.outline.f:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", one, -one)
 		ColorPill(sp.outline, 0, 0, 0, 1)
 		sp.outline.f:Show()
 
 		sp.name:ClearAllPoints()
-		-- centrado sobre la barra (en el estilo de WotLK Classic, por encima de su borde grueso)
-		sp.name:SetPoint("BOTTOM", sp, "TOP", Snap(cfg.nameX, px), ob + Snap(2 + cfg.nameY, px))
+		sp.name:SetPoint("BOTTOM", sp, "TOP", Snap(cfg.nameX, px), one + Snap(2 + cfg.nameY, px))
 		sp.name:SetJustifyH("CENTER")
 		sp.name:SetWidth(cfg.nameWidth + 6)
 		sp.level:ClearAllPoints()
-		if sp.nameLeft then
-			-- el nivel va dentro del borde, a la derecha de la barra, con la letra
-			-- algo mas pequena (WotLK Classic). SyncLevelBadge estira el borde
-			local lfs = (cfg.levelFontSize or fs) * 0.85
-			SetFontSafe(sp.level, cfg.font, lfs, outline)
-			local bw = SnapSize(lfs * 1.4 + 2, px)
-			sp.olExt = bw
-			sp.lvbg:SetWidth(bw)
-			sp.lvbg:SetHeight(h)
-			sp.lvbg:ClearAllPoints()
-			sp.lvbg:SetPoint("LEFT", sp, "RIGHT", 0, 0)
-			sp.level:SetPoint("CENTER", sp.lvbg, "CENTER", one, 0)
-		else
-			sp.level:SetPoint("LEFT", sp, "RIGHT", one + Snap(4, px), 0)
-		end
+		sp.level:SetPoint("LEFT", sp, "RIGHT", one + Snap(4, px), 0)
 	end
 
 	-- cast con el marco plateado de Blizzard (el del target) a su proporcion
@@ -998,7 +858,7 @@ local function Restyle(plate)
 	cb.hybrid = hybrid
 	cb.sparkEnabled = (hybrid and cfg.castSparkHybrid) or (not hybrid and cfg.castSpark)
 	local dx = hybrid and Snap(cfg.castX, px) or 0
-	local dy = -Snap(one + 4 + 3 * fy, px) - oldGap + Snap(cy, px)
+	local dy = -Snap(one + 4 + 3 * fy, px) - gap + Snap(cy, px)
 	cb:SetPoint("TOPLEFT", sp, "BOTTOMLEFT", dx, dy)
 	cb:SetPoint("TOPRIGHT", sp, "BOTTOMRIGHT", reach + dx, dy)
 	cb.fw = cw
@@ -1051,8 +911,7 @@ local function Restyle(plate)
 	sp.boss:SetWidth(bz)
 	sp.boss:SetHeight(bz)
 	sp.boss:ClearAllPoints()
-	if sp.nameLeft and not native then sp.boss:SetPoint("CENTER", sp.lvbg, "CENTER", 0, 0)
-	elseif native then sp.boss:SetPoint("CENTER", sp.level, "CENTER", 0, 0)
+	if thin then sp.boss:SetPoint("CENTER", sp.level, "CENTER", 0, 0)
 	else sp.boss:SetPoint("LEFT", sp.level, "LEFT", 0, 0) end
 
 	-- grosor del contorno (lo usan la sombra y lo que va a los lados)
@@ -1066,7 +925,7 @@ local function Restyle(plate)
 		sp.shBox:SetHeight(SnapSize(13 * sy, px))
 	end
 	LayoutShadow(sp, thin and 0 or o, SnapSize(cfg.shadowSize or 4, px),
-		cfg.shadow and (thin or not native) and not sp.nameLeft, thin and sp.shBox)
+		cfg.shadow, thin and sp.shBox)
 
 	-- Icono de totem
 	-- con placa + icono la escala del totem tambien encoge el icono, se compensa
@@ -1078,7 +937,7 @@ local function Restyle(plate)
 	sp.totem:ClearAllPoints()
 	if sp.totemBeside then
 		-- al lado de la placa, a la izquierda y centrado
-		sp.totem:SetPoint("RIGHT", sp, "LEFT", Snap(cfg.totemX - 6 - (native and 4 or 0), px), Snap(cfg.totemY, px))
+		sp.totem:SetPoint("RIGHT", sp, "LEFT", Snap(cfg.totemX - 6 - (thin and 4 or 0), px), Snap(cfg.totemY, px))
 	else
 		sp.totem:SetPoint("CENTER", sp, "CENTER", Snap(cfg.totemX, px), Snap(cfg.totemY, px))
 	end
@@ -1093,13 +952,13 @@ local function Restyle(plate)
 		sp.totem.silver:Hide()
 	end
 
-	-- icono de clase a la izquierda (en el Antiguo, por fuera del marco)
+	-- icono de clase a la izquierda (por fuera del marco fino)
 	local cls = sp.cls
 	sp.clsSpace = 0
 	if cfg.classIcon then
 		local cs = SnapSize(cfg.classIconSize, px)
 		-- pegado al borde + la separacion que pongas
-		local cgap = (native and Snap(3.968 * w / 102.91, px) or o) + Snap(cfg.classIconGap or 0, px)
+		local cgap = (thin and Snap(3.968 * w / 102.91, px) or o) + Snap(cfg.classIconGap or 0, px)
 		cls:SetWidth(cs)
 		cls:SetHeight(cs)
 		cls:ClearAllPoints()
@@ -1156,23 +1015,16 @@ function SP.ApplyMode(sp, mode)
 		sp.hp:Hide()
 		sp.idText:Hide()
 		Toggle(sp.name, mode == "barless")
-		if mode == "barless" and sp.nameLeft then
-			local px = sp.px or 1
-			sp.name:ClearAllPoints()
-			sp.name:SetPoint("BOTTOM", sp, "TOP", Snap(cfg.nameX, px), Snap(3 + cfg.nameY, px))
-			sp.name:SetJustifyH("CENTER")
-		end
 		sp.healPos = nil
 	end
 	if mode ~= "barless" then sp.ally:Hide() end
 	Toggle(sp.totem, mode == "totem" or (sp.totemBeside and mode ~= "hidden"))
-	SyncLevelBadge(sp)
 end
 
 local function Build(plate)
 	-- para /hms debug: como era la placa nativa antes de esconderla
 	local info = {}
-	for _, c in ipairs({ plate:GetChildren() }) do info[#info + 1] = "hijo:" .. c:GetObjectType() end
+	for _, c in ipairs({ plate:GetChildren() }) do info[#info + 1] = T("hijo:") .. c:GetObjectType() end
 	local regions = { plate:GetRegions() }
 	for i = 1, #regions do
 		info[#info + 1] = i .. ":" .. regions[i]:GetObjectType()
@@ -1214,10 +1066,6 @@ local function Build(plate)
 	if sp.name.SetWordWrap then sp.name:SetWordWrap(false) end
 	sp.level = NewFont(sp.top, "LEFT")
 	sp.level:SetPoint("LEFT", sp, "RIGHT", 4, 0)
-	-- hueco del nivel dentro del borde (estilo WotLK Classic); no pinta nada,
-	-- el fondo es el negro del borde
-	sp.lvbg = CreateFrame("Frame", nil, sp)
-	sp.lvbg:Hide()
 	sp.boss = sp.top:CreateTexture(nil, "OVERLAY")
 	sp.boss:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull")
 	sp.boss:Hide()
@@ -1883,7 +1731,6 @@ function UpdatePlate(plate)
 			local maxed = cfg.hideMaxLevel and lvl == (MAX_PLAYER_LEVEL or 80)
 			sp.level:SetText((skull or maxed) and "" or lt)
 			Toggle(sp.boss, skull and cfg.showLevel)
-			SyncLevelBadge(sp)
 			-- Nivel coloreado por dificultad, como el original
 			if lvl and lvl > 0 and DiffColor then
 				local c = DiffColor(lvl)
@@ -1939,7 +1786,7 @@ function UpdateCast(plate)
 	if sp.intUntil then
 		local rem = sp.intUntil - GetTime()
 		-- A veces el corte llega antes de que el cliente suelte el cast.
-		local name, _, _, _, start
+		local name, start, _
 		if unit then
 			name, _, _, _, start = UnitCastingInfo(unit)
 			if not name then name, _, _, _, start = UnitChannelInfo(unit) end
@@ -2260,7 +2107,7 @@ function SP.TestTarget()
 	if SP.TestGCD then SP.TestGCD() end
 	sp.auraDirty = true
 	dirty[plate] = true
-	print(T("|cff66ccffHemsworkPlates:|r prueba de 8 s en tu target: cast, debuff, GCD y cruz de healer."))
+	print(T("|cff66ccffHemsworkPlates:|r prueba de 8 s en tu objetivo: lanzamiento, perjuicio, GCD y cruz de sanador."))
 end
 
 local function MarkAll()
@@ -2357,7 +2204,7 @@ local function WithCfg(c, fn, a)
 	cfg, SP.cfg = mine, mineSP
 	if not ok and not reported[err] then
 		reported[err] = true
-		DEFAULT_CHAT_FRAME:AddMessage("|cffff5555HemsworkPlates error:|r " .. tostring(err))
+		DEFAULT_CHAT_FRAME:AddMessage(T("|cffff5555Error de HemsworkPlates:|r ") .. tostring(err))
 	end
 end
 
@@ -2386,7 +2233,6 @@ local function PreviewID(sp, show, r, g, b, name)
 	sp.level:SetText("80")
 	if DiffColor then local d = DiffColor(80); sp.level:SetTextColor(d.r, d.g, d.b) end
 	sp.boss:Hide()
-	SyncLevelBadge(sp)
 end
 
 local function PaintEnemy(sp)
@@ -2607,13 +2453,13 @@ function SP.RecordFrame(cost, u0, r0, b0)
 	perf.total = perf.total + cost
 	if cost > perf.max then
 		perf.max = cost
-		perf.maxInfo = string.format(T("%d actualizaciones, %d restyle, %d placas creadas"),
+		perf.maxInfo = string.format(T("%d actualizaciones, %d cambios de estilo, %d placas creadas"),
 			perf.update - u0, perf.restyle - r0, perf.built - b0)
 	end
 	if cost > 100 and GetTime() - lastWarn > 10 then
 		lastWarn = GetTime()
 		DEFAULT_CHAT_FRAME:AddMessage(string.format(T("|cffffaa00HemsworkPlates:|r pico de %.0f ms (%s). Usa /hms perf"), cost,
-			string.format(T("%d actualizaciones, %d restyle, %d placas creadas"), perf.update - u0, perf.restyle - r0, perf.built - b0)))
+			string.format(T("%d actualizaciones, %d cambios de estilo, %d placas creadas"), perf.update - u0, perf.restyle - r0, perf.built - b0)))
 	end
 end
 
@@ -2723,14 +2569,14 @@ function OnEvent(self, event, arg1)
 		if (tonumber(cfg.nonTargetAlpha) or 0.7) > 0.99 then cfg.nonTargetAlpha = 0.99 end
 		cfg.addonVersion = SP.VERSION
 		if backedUp and prevVersion then
-			DEFAULT_CHAT_FRAME:AddMessage(string.format(T("|cff66ccffHemsworkPlates:|r configuracion actualizada de la %s a la %s. Si algo no se ve como antes, /hms restaurar vuelve a la copia."), prevVersion, SP.VERSION or "?"))
+			DEFAULT_CHAT_FRAME:AddMessage(string.format(T("|cff66ccffHemsworkPlates:|r configuración actualizada de la %s a la %s. Si algo no se ve como antes, /hms restaurar vuelve a la copia."), prevVersion, SP.VERSION or "?"))
 		end
 		SP.cfg = cfg
 		HookGladius()
-		if SP.UpdateLanguage then SP.UpdateLanguage() end
+
 		self:UnregisterEvent("ADDON_LOADED")
 		-- Marca de version para comprobar que el juego cargo el archivo actual
-		DEFAULT_CHAT_FRAME:AddMessage(string.format(T("|cff66ccffHemsworkPlates|r cargado: version %s (Warmane, sin Awesome WotLK)"), SP.VERSION or "?"))
+		DEFAULT_CHAT_FRAME:AddMessage(string.format(T("|cff66ccffHemsworkPlates|r cargado: versión %s (Warmane, sin Awesome WotLK)"), SP.VERSION or "?"))
 
 		-- color de clase en las barras nativas de los enemigos: sin token es
 		-- lo unico que me dice su clase
@@ -2846,7 +2692,7 @@ local SlashHandler
 SlashCmdList["HEMSWORKPLATES"] = function(msg)
 	-- el cliente puede tener los errores de Lua ocultos, asi que van al chat
 	local ok, err = pcall(SlashHandler, msg)
-	if not ok then DEFAULT_CHAT_FRAME:AddMessage("|cffff5555HemsworkPlates error:|r " .. tostring(err)) end
+	if not ok then DEFAULT_CHAT_FRAME:AddMessage(T("|cffff5555Error de HemsworkPlates:|r ") .. tostring(err)) end
 end
 
 function SlashHandler(msg)
@@ -2854,31 +2700,31 @@ function SlashHandler(msg)
 	if msg == "debug" then
 		local shown = false
 		for plate in pairs(active) do
-			print("|cff66ccffHemsworkPlates debug:|r " .. (plate.spDebug or "?"))
+			print(T("|cff66ccffHemsworkPlates diagnóstico:|r ") .. (plate.spDebug or "?"))
 			shown = true
 			break
 		end
-		if not shown then print(T("HemsworkPlates: no hay placas activas, apunta a un mob cercano.")) end
+		if not shown then print(T("HemsworkPlates: no hay placas activas, apunta a un enemigo cercano.")) end
 	elseif msg == "cast" then
 		-- Diagnostico del cast (usar con un target que este casteando)
 		local plate
 		for p, psp in pairs(active) do if psp.isTarget then plate = p end end
-		if not plate then print(T("HemsworkPlates: pon de target a alguien que este casteando.")) return end
+		if not plate then print(T("HemsworkPlates: seleccioná a alguien que esté lanzando un hechizo.")) return end
 		local sp = plate.sp
 		local function Desc(f)
 			if not f then return "nil" end
-			if f == plate then return "PLACA" end
-			if f == hider then return "OCULTADOR" end
-			if sp and f == sp then return "NUESTRA" end
+			if f == plate then return T("PLACA") end
+			if f == hider then return T("OCULTADOR") end
+			if sp and f == sp then return T("NUESTRA") end
 			return f:GetObjectType() .. ":" .. (f:GetName() or "?")
 		end
-		print("|cff66ccffHemsworkPlates cast:|r " .. (UnitName("target") or "?"))
-		print("  API target: " .. tostring(UnitCastingInfo("target") or UnitChannelInfo("target"))
-			.. "  API placa: " .. tostring(plate.spUnit and (UnitCastingInfo(plate.spUnit) or UnitChannelInfo(plate.spUnit))))
-		print("  nativa salud: " .. Desc(plate.spNativeHealth) .. "  nativa cast: " .. Desc(plate.spNativeCast)
-			.. (plate.spNativeCast and (" padre=" .. Desc(plate.spNativeCast:GetParent()) .. " shown=" .. tostring(plate.spNativeCast:IsShown())) or ""))
+		print(T("|cff66ccffHemsworkPlates lanzamiento:|r ") .. (UnitName("target") or "?"))
+		print(T("  API objetivo: ") .. tostring(UnitCastingInfo("target") or UnitChannelInfo("target"))
+			.. T("  API placa: ") .. tostring(plate.spUnit and (UnitCastingInfo(plate.spUnit) or UnitChannelInfo(plate.spUnit))))
+		print(T("  vida nativa: ") .. Desc(plate.spNativeHealth) .. T("  lanzamiento nativo: ") .. Desc(plate.spNativeCast)
+			.. (plate.spNativeCast and (T(" padre=") .. Desc(plate.spNativeCast:GetParent()) .. T(" visible=") .. tostring(plate.spNativeCast:IsShown())) or ""))
 		for i, c in ipairs({ plate:GetChildren() }) do
-			print("  hijo " .. i .. ": " .. Desc(c) .. " visible=" .. tostring(c:IsVisible()))
+			print(T("  hijo ") .. i .. ": " .. Desc(c) .. T(" visible=") .. tostring(c:IsVisible()))
 		end
 		-- busca en todo el UI barras visibles cerca de la placa
 		local px, py = plate:GetCenter()
@@ -2890,8 +2736,8 @@ function SlashHandler(msg)
 				if x and px and math.abs(x - px) < 150 and math.abs(y - py) < 80 then
 					n = n + 1
 					local _, rel = f:GetPoint(1)
-					print("  BARRA VISIBLE: " .. Desc(f) .. " padre=" .. Desc(f:GetParent())
-						.. " abuelo=" .. Desc(f:GetParent() and f:GetParent():GetParent()) .. " ancla=" .. Desc(rel))
+					print(T("  BARRA VISIBLE: ") .. Desc(f) .. T(" padre=") .. Desc(f:GetParent())
+						.. T(" abuelo=") .. Desc(f:GetParent() and f:GetParent():GetParent()) .. T(" ancla=") .. Desc(rel))
 				end
 			end
 			f = EnumerateFrames(f)
@@ -2901,10 +2747,10 @@ function SlashHandler(msg)
 		local secs = math.max(GetTime() - perf.start, 0.001)
 		UpdateAddOnMemoryUsage()
 		print(T("|cff66ccffHemsworkPlates rendimiento|r (") .. string.format("%.0f", secs) .. T(" s medidos)"))
-		print(string.format(T("  Por frame: media %.2f ms, peor %.1f ms"), perf.total / math.max(perf.frames, 1), perf.max))
-		if perf.maxInfo then print(T("  En el peor frame: ") .. perf.maxInfo) end
+		print(string.format(T("  Por fotograma: media %.2f ms, peor %.1f ms"), perf.total / math.max(perf.frames, 1), perf.max))
+		if perf.maxInfo then print(T("  En el peor fotograma: ") .. perf.maxInfo) end
 		print(string.format(T("  Peor evento: %.1f ms %s"), perf.evMax, perf.evMaxName or ""))
-		print(string.format(T("  Por segundo: %.1f actualizaciones, %.1f casts, %.2f restyle"), perf.update / secs, perf.cast / secs, perf.restyle / secs))
+		print(string.format(T("  Por segundo: %.1f actualizaciones, %.1f lanzamientos, %.2f cambios de estilo"), perf.update / secs, perf.cast / secs, perf.restyle / secs))
 		print(string.format(T("  Placas creadas: %d   Memoria del addon: %.0f KB"), perf.built, GetAddOnMemoryUsage(addonName)))
 	elseif msg == "perf reset" then
 		perf.start, perf.frames, perf.total, perf.max, perf.evMax = GetTime(), 0, 0, 0, 0
@@ -2912,12 +2758,12 @@ function SlashHandler(msg)
 		perf.maxInfo, perf.evMaxName = nil, nil
 		print(T("HemsworkPlates: medidor reiniciado."))
 	elseif msg == "geo" then
-		print(T("|cff66ccffHemsworkPlates geometria nativa:|r"))
-		PrintGeo("vida", cfg.geo and cfg.geo.hp)
-		PrintGeo("cast", cfg.geo and cfg.geo.cast)
+		print(T("|cff66ccffHemsworkPlates geometría nativa:|r"))
+		PrintGeo(T("vida"), cfg.geo and cfg.geo.hp)
+		PrintGeo(T("lanzamiento"), cfg.geo and cfg.geo.cast)
 	elseif msg == "geo reset" then
 		cfg.geo = nil
-		print(T("HemsworkPlates: geometria borrada, se volvera a medir tras /reload."))
+		print(T("HemsworkPlates: geometría borrada, se volvera a medir tras /reload."))
 	elseif msg == "perfil" or msg == "perfiles" or msg == "export" or msg == "import" then
 		if SP.ShowProfiles then SP.ShowProfiles() end
 	elseif msg == "setup" or msg == "asistente" then
@@ -2928,7 +2774,7 @@ function SlashHandler(msg)
 		if SP.TestGCD then SP.TestGCD() end
 	elseif msg == "reset" then
 		SP.Reset()
-		print(T("HemsworkPlates: configuracion restablecida."))
+		print(T("HemsworkPlates: configuración restablecida."))
 	elseif msg == "restaurar" or msg == "restore" then
 		local bk = HemsworkPlatesBackup
 		if not (bk and type(bk.data) == "table") then
@@ -2937,7 +2783,7 @@ function SlashHandler(msg)
 		end
 		for k in pairs(HemsworkPlatesDB) do HemsworkPlatesDB[k] = nil end
 		for k, v in pairs(DeepCopy(bk.data)) do HemsworkPlatesDB[k] = v end
-		print(string.format(T("HemsworkPlates: copia de la version %s (%s) restaurada. Recargando..."), tostring(bk.version), tostring(bk.date)))
+		print(string.format(T("HemsworkPlates: copia de la versión %s (%s) restaurada. Recargando..."), tostring(bk.version), tostring(bk.date)))
 		ReloadUI()
 	elseif SP.ToggleConfig then
 		SP.ToggleConfig()

@@ -54,7 +54,7 @@ local sp = p.sp
 local cb = sp.cast
 assert(sp._h == 12 and math.abs(sp._scale - 0.85 * 0.95) < 1e-6)
 assert(sp.border._shown and sp.border._tex:find("WotLKThin.tga",1,true))
-assert(not sp.outline.f._shown and not sp.lvbg._shown and sp.shf._shown)
+assert(not sp.outline.f._shown and sp.shf._shown)
 assert(sp.ehl._shown and not ally.sp.ehl._shown)
 assert(math.abs(sp.border._color[1] - 39/255) < 1e-6)
 assert(math.abs(cb.border._color[1] - 251/255) < 1e-6)
@@ -132,18 +132,18 @@ assert(cb._shown and sp.castChannel)
 channel = false
 stop("UNIT_SPELLCAST_CHANNEL_STOP")
 
-c.shape, c.castStyle = "modern", "classic"
+c.shape, c.castStyle = "classic", "classic"
 SP.Refresh()
 frames(5)
 assert(not left._shown and not right._shown and not sp.ehl._shown)
-assert(sp.outline.caps[1]._shown and not sp.border._shown)
-assert(SP.DecodeProfile(SP.ExportProfile()).shape == "modern")
+assert(sp.outline.f._shown and not sp.border._shown)
+assert(SP.DecodeProfile(SP.ExportProfile()).shape == "classic")
 SP.ApplyPreset("modernThin")
 frames(5)
 assert(cb.border.leftCap == left and left._shown and not right._shown)
 SP.ApplyPreset("hemswork")
 frames(4)
-assert(c.shape == "old" and not left._shown and not right._shown)
+assert(c.shape == "classic" and not left._shown and not right._shown)
 local function choose(label, option, count)
     for _, b in ipairs(ALL) do
         local row = b._parent
@@ -161,11 +161,11 @@ local function choose(label, option, count)
     end
     error("Opcion ausente: " .. option)
 end
-choose("Forma de las barras", "Moderno WotLK Style", 4)
+choose("Forma de las barras", "Moderno WotLK Style", 2)
 assert(c.shape == "modernThin" and c.castStyle == "hybrid")
-choose("Estilo del castbar", "Clasico WotLK", 2)
+choose("Estilo de lanzamiento", "Clásico WotLK", 2)
 assert(not left._shown and c.castStyle == "classic")
-choose("Estilo del castbar", "WotLK Classic (borde Refined)", 2)
+choose("Estilo de lanzamiento", "WotLK Classic (borde Refined)", 2)
 assert(left._shown and c.castStyle == "hybrid")
 -- Si tenés al mismo jugador en target y focus, las dos barras van juntas.
 UNITS.target, UNITS.focus = UNITS.arena1, UNITS.arena1
