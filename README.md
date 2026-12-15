@@ -1,232 +1,165 @@
 # HemsworkPlates
 
-**[English](#english) · [Español](#español)**
-
----
+[English](#english) · [Español](#español) · [Download ZIP / Descargar ZIP](https://github.com/Hemswork/HemsworkPlates/archive/refs/heads/main.zip)
 
 ## English
 
-Arena-focused nameplates for **World of Warcraft 3.3.5a (WotLK)**, made for **Warmane** and any server that does not allow client patches.
-Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, important debuffs, arena GCDs and everything configurable in-game with `/hms`, in a dark side-menu panel with tooltips.
+HemsworkPlates adds configurable nameplates to **World of Warcraft 3.3.5a (Wrath of the Lich King)**. It was built for arena play on **Warmane** and runs on the original client without Awesome WotLK or client patches.
 
-> ✅ **No Awesome WotLK and no client patches needed.**
-> Nameplates are found among the game's own frames and matched **by name** with `arena1-5`, `party1-4`, their pets, `target`, `focus` and `mouseover`. Inside arenas this gives full information for every opponent.
+### Install or update
 
-### Features
+1. Close WoW and [download the current build from `main`](https://github.com/Hemswork/HemsworkPlates/archive/refs/heads/main.zip). The [latest release](https://github.com/Hemswork/HemsworkPlates/releases/latest) may be older than this guide.
+2. Extract the ZIP and rename `HemsworkPlates-main` to `HemsworkPlates`. If you're updating, move the previous addon folder outside `AddOns` before copying the new one.
+3. Check that the file is at `World of Warcraft/Interface/AddOns/HemsworkPlates/HemsworkPlates.toc`. If the path contains two nested HemsworkPlates folders, move the inner one up a level.
+4. Enable **HemsworkPlates** on the character selection screen. If you use **NamePlateArenaGCDs**, disable it to avoid duplicate icons.
 
-**Easy to set up**
-- **Setup wizard** the first time you log in (profile and size). Run it again with `/hms setup`.
-- **Quick profiles** with one click, each with a full-size preview of an enemy and an ally: Arena with marked allies, Arena with plates on both, Minimalist, Battlegrounds, **Hemswork's own profile** and **Modern WotLK Style**. Open `/hms` → Profiles.
-- **Group marker**: party members shown without a bar get their class icon above them and a bigger, class-colored name.
-- **Simple panel**: six sections with the main options, the rarely used ones folded under "More options", and a **search box** that finds any option.
-- **Test on my target** (`/hms test`): shows a cast, a debuff, the GCD and the healer cross on your target to see where everything goes.
-- Also in **Esc → Interface → AddOns → HemsworkPlates**.
+The first time you log in, choose a profile and a size. Open **`/hms`** to adjust individual settings. Spanish clients (`esES`, `esMX`) use Spanish. All other clients use English. Importing a profile keeps your client's language.
 
-**Look**
-- Choose **WotLK Classic** or **Modern WotLK Style**.
-- **Modern WotLK Style** pairs the thin WotLK Classic frame and separate level box with the Refined castbar border. Choose the castbar independently under Plate. The profile also sets scale to 0.85 and size to 121 × 12.
-- **Centered over the head**: the middle of the bar sits right above the character.
-- **Soft shadow** around the bar, **damage trail** (a light segment that shrinks to the new health) and a **spark** on the castbar.
-- **Class icon** on the left of player plates.
-- **Pixel-perfect** sizes and positions for crisp borders at any resolution.
-- Class colors for enemy players and reaction colors (hostile / neutral / friendly / tapped).
-- **Friendly players in Blizzard blue** (color configurable) so allies and enemies never get mixed up in arena.
-- Name centered over the bar, level colored by difficulty.
-- Health text with 6 formats: percent, percent with decimal, current, current/max, current (percent) and deficit.
-- Move the whole plate and the name freely (X / Y).
+### Get the Modern WotLK look
 
-**Castbar**
-- Blizzard's silver castbar border, gold fill, spark and spell icon.
-- Optional spell name and remaining time, with their own font size.
-- The bar disappears when a cast finishes or you cancel it. Only an interrupt confirmed by the combat log shows **Interrupted** in red on nameplates, target and focus.
-- **Uninterruptible casts** get their own style: silver fill, Blizzard shield border and grey icon.
+| What you want | Where to go in `/hms` |
+|---|---|
+| Apply the complete preset | **Profiles → Modern WotLK Style** |
+| Keep your current sizes and colors | **Plate → Bar style → Modern WotLK Style** |
+| Change the castbar independently | **Plate → Castbar style → WotLK Classic (Refined border)** |
 
-**Important debuffs**
-- The most important aura on each enemy plate, picked by category: immunities > CC > silences > roots > disarms > defensives > offensives > others (259 spells with their own priorities).
-- **Interrupt lockouts** (Pummel, Shield Bash, Kick, Counterspell, Wind Shear, Mind Freeze, Spell Lock…) shown as silences, even though they leave no aura.
-- Custom cooldown swipe that does not vanish when you press keys.
-- **Spell list editor** (`/hms` → Spells): turn spells off, change their category or priority, or add your own by spell ID.
-- Icon width, height and position adjustable separately; Blizzard (silver) or flat icon border.
+**WotLK Classic** has a straight black outline. **Modern WotLK Style** uses the **WotLK Classic thin** frame with a separate level box. Selecting the modern shape also selects the Refined castbar. You can switch the castbar back to **WotLK Classic** afterward.
 
-**Arena GCDs**
-- When an arena opponent uses a spell, its icon appears next to their plate with a sweep that lasts their **global cooldown**, taking class, haste buffs and instant-cast procs into account.
+The full modern preset uses a **121 × 12** health bar at **0.85** scale and a castbar height of **13**. It hides the spell name, remaining time, enemy healer cross and arena GCD by default. To see the GCD, enable **Icons → Show arena enemy GCDs**.
 
-**PvP and utilities**
-- **Arena numbers** (1–5) next to the bar or replacing the name; red for enemies, green for your team.
-- **Healer icon**: green cross next to the name of enemy and party healers, detected by their spells (and by Gladius spec detection if you use it). Size and position set separately for enemies and party.
-- **Totems as icons**, configurable one by one (icon, hidden, normal plate or icon + plate, custom icon).
-- **Mage Mirror Images** no longer steal the mage's castbar, number or healer cross, and are shown more transparent so you can spot the real mage (Arena → Fade the mage's Mirror Images).
-- **Friendly plates with name only**, configurable per zone.
-- Bigger target plate, smaller friendly plates, and the target plate kept inside the screen.
-- **Profiles**: export your settings as text and import them on another character or account.
-- **Settings backup**: before each update your settings are saved, and `/hms restore` brings them back.
-- **English and Spanish**: the interface follows your game client automatically, even after importing a profile.
-- **Update notice**: if someone in your group, arena team, battleground or guild has a newer version, you get a chat message with the download link.
-- Compatible with WeakAuras auras that use `WeakAuras.GetUnitNameplate`.
+### What happens when a cast ends?
 
-**Extras (optional, all off by default)**
-- **Important casts**: CC, big heals and big hits get their own color, a glow and a bigger icon (editable list).
-- **Who they target**: under each enemy, the name of their target in class color, or "You" in red.
-- **Target and focus arrows** above the plate, with their own colors.
-- **Buffs to purge**: the enemy's magic buffs as blue-bordered icons.
-- **Execute alert**: the bar changes color below the health % you choose.
-- **Out of combat** icon (Sap) on enemy players.
-- **Fade far away plates** (more than ~28 yards).
-- **Bigger important totems** (Grounding, Tremor, Earthbind, Mana Tide, Cleansing).
-- **Hide or fade NPCs** from a list (trap snakes, spirit wolves, ghouls...).
-- **Spec next to the arena number** ("1 Holy"), using Gladius.
-- **Debuff border colored by type** and **hide max level**.
+- **Completed or canceled** — The bar disappears immediately, without a green flash. Moving to cancel a cast does not trigger an interrupt alert.
+- **Interrupted by another spell** — A confirmed interrupt in the combat log freezes the bar in red. Under **Castbar**, choose whether to show who interrupted and how long the alert stays visible. You can apply the same behavior to target and focus frames.
+- **Channeling** — The modern preset can show green while the spell is still channeling. Turn off **Castbar → More options → Highlight channels** if you prefer the regular cast color.
 
-### Limits (no Awesome WotLK)
+### Profiles
 
-- Castbars and important debuffs work for units the game exposes: **arena opponents**, party, target, focus and mouseover. Other plates show health, name, level and colors.
-- Pets with the same name (for example two Water Elementals) can be mixed up.
-- Class colors on enemy players use the game option `ShowClassColorInNameplate`, which the addon turns on.
-- Arena GCD spell names come from an English spell table, so GCDs work best on an English client.
+Use **Profiles** to preview an opponent and a teammate before applying a preset. Export your current setup with `/hms export` first if you want to switch back later.
 
-### Installation
+| Preset | What it shows |
+|---|---|
+| Arena: marked allies | Full enemy plates and large class-colored names with class icons for teammates |
+| Arena: plates on both | Health bars for both teams, with smaller blue bars for allies |
+| Minimalist | Thin enemy bars and names only for teammates |
+| Battlegrounds | Smaller plates, fewer effects and names only for allies in battlegrounds |
+| Hemswork's profile | WotLK Classic at 128 × 12 and 0.80 scale |
+| Modern WotLK Style | Thin frame, separate level box and Refined castbar |
 
-1. Download **`HemsworkPlates-x.y.z.zip`** from the [latest release](https://github.com/Hemswork/HemsworkPlates/releases/latest).
-2. Unzip it into `World of Warcraft/Interface/AddOns/`. The folder is already named **`HemsworkPlates`**.
-3. Start the game and enable **HemsworkPlates** in the AddOns list.
-4. If you use **NamePlateArenaGCDs**, disable it: its features are already included.
+Saved profiles that used a retired shape fall back to **WotLK Classic**. The original thin-frame preset keeps its modern shape.
+
+### Arena tools
+
+- **Plate and Colors** — Adjust position, scale, shadows, damage trails, class colors and health text. Choose from six health formats and set the opacity of units you aren't targeting.
+- **Castbar** — Highlight important casts with a custom color, glow and larger icon. Uninterruptible spells have a separate color and a desaturated icon.
+- **Icons and Spells** — Show the highest-priority aura, adjust the timer and edit spells by ID. The default order is immunities, crowd control, silences, roots, disarms, defensives, offensives and other effects. Interrupt lockouts can appear as silences.
+- **Arena and group** — Add arena numbers, healer crosses and class markers. Show friendly names without bars by zone and fade mage images. Gladius can supply specializations.
+- **Totems** — Set each totem to icon only, hidden, plate only or icon plus plate. You can enlarge important totems.
+- **Optional indicators** — Show target and focus arrows, enemy targets, dispellable buffs, execute range and out-of-combat status. You can also fade distant plates and hide or fade selected NPCs.
 
 ### Commands
 
-| Command | Description |
+| Command | Action |
 |---|---|
-| `/hms` | Open the options panel (also `/plates`) |
-| `/hms perfil` | Import / export profiles |
-| `/hms setup` | Run the setup wizard again |
-| `/hms test` | Show a test cast, debuff, GCD and healer cross on your target |
-| `/hms gcd` | Test the arena GCD icon on your target |
-| `/hms reset` | Reset all settings to defaults |
-| `/hms restore` | Go back to the settings backup saved before the last update |
-| `/hms perf` | Show performance stats (`/hms perf reset` to restart) |
+| `/hms`, `/plates`, `/hemsworkplates` | Open settings. Use the search box to jump to an option. |
+| `/hms setup` | Choose a profile and size again. |
+| `/hms export`, `/hms import` | Open the profile window to copy or paste an `HMS1:` string. |
+| `/hms test` | Target a visible nameplate to preview enabled cast, debuff and healer indicators for 8 seconds. This also starts the GCD test. |
+| `/hms gcd` | Preview the GCD icon for 15 seconds with arena GCDs enabled. |
+| `/hms restore` | Restore the settings saved before the last addon version change and reload the UI. |
+| `/hms reset` | Reset settings to defaults immediately. Export first to keep a copy. |
+| `/hms perf`, `/hms perf reset` | Show or clear performance statistics. |
 
-### Folder structure
+### Settings and updates
 
-```
-HemsworkPlates/
-├── HemsworkPlates.toc
-├── Core/            main nameplate code, texts (Locale) and version check
-├── Modules/         important debuffs, optional extras
-│   └── GCD/         arena GCDs: spell and buff tables
-├── Options/         options panel, setup wizard and profiles
-└── Media/           textures (bars, shadow, arrows, GCD sweep)
-```
+The addon stores settings in `HemsworkPlatesDB`. A change in the addon version number triggers a backup in `HemsworkPlatesBackup`. Two builds from `main` can share a version number, so export your profile before updating. The chat notice compares versions with other players in your party, raid, battleground or guild.
 
+### Client limits
+
+The addon matches visible plates to units by name. Casts and auras are available for arena opponents, party members, target, focus, mouseover and pets the client can identify. Units with identical names can be mixed up. Other plates still show basic information such as health, name and level.
+
+Arena GCD tracking uses an English spell list, so some spells may go unrecognized on Spanish clients. The addon enables `ShowClassColorInNameplate` and supports WeakAuras that use `WeakAuras.GetUnitNameplate`.
 
 ---
 
 ## Español
 
-Placas de nombre pensadas para arenas en **World of Warcraft 3.3.5a (WotLK)**, hechas para **Warmane** y cualquier servidor que no permita parches del cliente.
-Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales de arena, debuffs importantes, GCD de arena y todo configurable dentro del juego con `/hms`, en un panel oscuro con menú lateral y descripciones al pasar el ratón.
+HemsworkPlates te permite personalizar las placas de **World of Warcraft 3.3.5a (Wrath of the Lich King)**. Está pensado para jugar arenas en **Warmane** y funciona con el cliente original, sin Awesome WotLK ni parches adicionales.
 
-> ✅ **No necesita Awesome WotLK ni parches del cliente.**
-> Las placas se buscan entre los marcos del propio juego y se emparejan **por nombre** con `arena1-5`, `party1-4`, sus mascotas, `target`, `focus` y `mouseover`. Dentro de la arena esto da información completa de cada rival.
+### Instalación y actualización
 
-### Funciones
+1. Cerrá WoW y [descargá el ZIP de la rama `main`](https://github.com/Hemswork/HemsworkPlates/archive/refs/heads/main.zip). La [última versión publicada](https://github.com/Hemswork/HemsworkPlates/releases/latest) puede ser anterior a los cambios de esta guía.
+2. Descomprimí el ZIP y cambiá el nombre de la carpeta `HemsworkPlates-main` a `HemsworkPlates`. Si vas a actualizar, mové la carpeta anterior fuera de `AddOns` antes de copiar la nueva.
+3. Revisá que el archivo quede en `World of Warcraft/Interface/AddOns/HemsworkPlates/HemsworkPlates.toc`. Si te quedaron dos carpetas HemsworkPlates una dentro de otra, subí la de adentro un nivel.
+4. Activá **HemsworkPlates** en la pantalla de selección de personaje. Si usás **NamePlateArenaGCDs**, desactivalo para que los iconos no salgan dos veces.
 
-**Fácil de configurar**
-- **Asistente** la primera vez que entras (perfil y tamaño). Se repite con `/hms setup`.
-- **Perfiles rápidos** de un clic, cada uno con una vista previa a tamaño real de un rival y un aliado: Arena con aliados marcados, Arena con placas en ambos, Minimalista, Campos de batalla, **el perfil de Hemswork** y **Moderno WotLK Style**. Los encontrás en `/hms` → Perfiles.
-- **Marca sobre tu grupo**: tus compañeros que salen sin barra llevan el icono de su clase encima y el nombre más grande con su color.
-- **Panel sencillo**: seis secciones con lo importante, lo que casi nadie toca plegado en "Más opciones" y un **buscador** que encuentra cualquier opción.
-- **Probar en mi target** (`/hms test`): muestra un cast, un debuff, el GCD y la cruz de healer en tu target para ver dónde queda todo.
-- También en **Esc → Interfaz → AddOns → HemsworkPlates**.
+La primera vez que entrés, elegí un perfil y el tamaño de las placas. Después podés ajustar cada opción desde **`/hms`**. El panel se abre en español con los clientes `esES` y `esMX`, y en inglés con los demás. Si importás un perfil, se mantiene el idioma del cliente.
 
-**Aspecto**
-- Podés escoger entre **Clásico WotLK** y **Moderno WotLK Style**.
-- **Moderno WotLK Style** trae el borde **WotLK Classic fino**, con el nivel en su propio recuadro y el castbar **WotLK Classic (borde Refined)**. Si solo querés cambiar el castbar, lo podés hacer en **Placa**. Si usás el perfil completo, la barra queda en 121 × 12 con escala de 0,85.
-- **Centrada sobre la cabeza**: la mitad de la barra queda justo encima del personaje.
-- **Sombra suave** alrededor de la barra, **rastro de daño** (un trozo claro que se encoge hasta la vida nueva) y **chispa** en el castbar.
-- **Icono de clase** a la izquierda de las placas de jugadores.
-- Tamaños y posiciones **pixel-perfect** para bordes nítidos en cualquier resolución.
-- Color de clase en jugadores enemigos y de reacción (hostil / neutral / amistoso / tapeado).
-- **Jugadores aliados en el azul de Blizzard** (color configurable), para no confundir aliados y enemigos en arena.
-- Nombre centrado sobre la barra y nivel coloreado por dificultad.
-- Texto de vida con 6 formatos: porcentaje, porcentaje con decimal, actual, actual/máx, actual (%) y déficit.
-- Puedes mover la placa entera y el nombre libremente (X / Y).
+### Cómo usar Moderno WotLK Style
 
-**Castbar**
-- Marco plateado de Blizzard, relleno dorado, chispa e icono del hechizo.
-- Nombre del hechizo y tiempo restante opcionales, con su propio tamaño de letra.
-- Si terminás el cast o lo cancelás, la barra desaparece de una. Solo sale **Interrupted** en rojo si el registro de combate confirma que otro hechizo te cortó el cast.
-- **Casts no interrumpibles** con estilo propio: relleno plateado, escudo de Blizzard e icono en gris.
+| Si querés… | Abrí `/hms` y entrá en… |
+|---|---|
+| Aplicar el perfil completo | **Perfiles → Moderno WotLK Style** |
+| Conservar tus medidas y colores | **Placa → Forma de las barras → Moderno WotLK Style** |
+| Cambiar la barra de lanzamiento por separado | **Placa → Estilo de lanzamiento → WotLK Classic (borde Refined)** |
 
-**Debuffs importantes**
-- El aura más importante de cada placa enemiga según su categoría: inmunidades > CC > silencios > raíces > desarmes > defensivos > ofensivos > otros (259 hechizos con prioridades propias).
-- **Bloqueos de interrupción** (Pummel, Shield Bash, Kick, Counterspell, Wind Shear, Mind Freeze, Spell Lock…) mostrados como silencio, aunque no dejen aura.
-- Círculo de cooldown propio que no desaparece al pulsar teclas.
-- **Editor de la lista de hechizos** (`/hms` → Hechizos): quita hechizos, cambia su categoría o prioridad, o añade los tuyos por ID.
-- Ancho, alto y posición de los iconos por separado; borde de iconos de Blizzard (plateado) o plano.
+**Clásico WotLK** tiene un contorno negro recto. **Moderno WotLK Style** usa el marco **WotLK Classic fino** y deja el nivel en su propio recuadro. Al escoger la forma moderna también se activa el borde Refined. Si preferís la barra de lanzamiento clásica, podés volver a elegir **Clásico WotLK** en **Estilo de lanzamiento**.
 
-**GCD de arena**
-- Cuando un rival de arena lanza un hechizo, su icono aparece junto a su placa con un barrido que dura su **cooldown global**, teniendo en cuenta la clase, los buffs de haste y los procs de cast instantáneo.
+El perfil moderno trae la barra de vida en **121 × 12**, la escala en **0,85** y el alto de la barra de lanzamiento en **13**. De entrada, oculta el nombre del hechizo, el tiempo restante, la cruz del sanador rival y el GCD de arena. Para ver el GCD, activá **Iconos → Mostrar GCD de enemigos de arena**.
 
-**PvP y utilidades**
-- **Números de arena** (1–5) junto a la barra o en lugar del nombre; rojo para enemigos y verde para tu equipo.
-- **Icono de sanador**: cruz verde junto al nombre de los healers rivales y de tu grupo, detectados por sus hechizos (y por la detección de especialización de Gladius si lo usas). Tamaño y posición por separado para rivales y grupo.
-- **Tótems como icono**, configurables uno a uno (icono, oculto, placa normal o icono + placa, icono propio).
-- Las **imágenes del mago** (Mirror Image) ya no se quedan con su castbar, su número ni su cruz, y salen más transparentes para ver cuál es el mago de verdad (Arena → Atenuar las imágenes del mago).
-- **Aliados solo con nombre**, configurable por zona.
-- Placa del target más grande, aliados más pequeños y la placa del target siempre dentro de la pantalla.
-- **Perfiles**: exporta tu configuración como texto e impórtala en otro personaje o cuenta.
-- **Copia de seguridad**: antes de cada actualización se guarda tu configuración, y `/hms restaurar` la recupera.
-- **Español e inglés**: el panel usa el idioma de tu cliente, incluso al importar perfiles.
-- **Aviso de actualización**: si alguien de tu grupo, equipo de arena, campo de batalla o hermandad tiene una versión más nueva, te sale un mensaje en el chat con el enlace de descarga.
-- Compatible con auras de WeakAuras que usan `WeakAuras.GetUnitNameplate`.
+### ¿Qué pasa cuando termina un lanzamiento?
 
-**Extras (opcionales, todos apagados de inicio)**
-- **Casts importantes**: CC, curas grandes y golpes fuertes con su propio color, un brillo y el icono más grande (lista editable).
-- **A quién apunta**: debajo de cada rival, el nombre de su objetivo con su color de clase, o "A ti" en rojo.
-- **Flechas sobre tu target y tu focus**, cada una con su color.
-- **Buffs para purgar**: los buffs mágicos del rival como iconos con borde azul.
-- **Aviso de ejecución**: la barra cambia de color por debajo del % de vida que elijas.
-- Icono de **fuera de combate** (Sap) en los jugadores rivales.
-- **Atenuar a los que están lejos** (a más de unos 28 metros).
-- **Tótems importantes más grandes** (Grounding, Tremor, Earthbind, Mana Tide, Cleansing).
-- **Ocultar o atenuar PNJs** de una lista (serpientes de trampa, lobos espirituales, necrófagos...).
-- **Spec junto al número de arena** ("1 Holy"), con Gladius.
-- **Borde del debuff con el color de su tipo** y **ocultar el nivel máximo**.
+- **Si el hechizo sale o se cancela**, la barra desaparece de una, sin destello verde. Si alguien se mueve para cancelar el lanzamiento, tampoco sale el aviso de interrupción.
+- **Si otro hechizo lo corta**, la barra se queda en rojo cuando el registro de combate confirma la interrupción. En **Lanzamiento** podés elegir si se muestra quién lo cortó y cuánto dura el aviso. También podés aplicarlo a los marcos del objetivo y del foco.
+- **Si el hechizo es canalizado**, el perfil moderno puede mostrar la barra verde mientras sigue activo. Si preferís el color normal, desactivá **Lanzamiento → Más opciones → Resaltar canalizados**.
 
-### Límites (sin Awesome WotLK)
+### Perfiles
 
-- El castbar y los debuffs importantes funcionan con las unidades que el juego expone: **rivales de arena**, grupo, target, focus y mouseover. El resto de placas muestran vida, nombre, nivel y colores.
-- Las mascotas con el mismo nombre (por ejemplo, dos Water Elemental) pueden confundirse.
-- El color de clase de los jugadores enemigos usa la opción del juego `ShowClassColorInNameplate`, que el addon activa.
-- Los nombres de hechizo del GCD de arena salen de una tabla en inglés, así que funciona mejor con el cliente en inglés.
+En **Perfiles** podés ver cómo quedarían un rival y un compañero antes de aplicar los cambios. Si querés volver a tu configuración actual más adelante, guardá una copia con `/hms export`.
 
-### Instalación
+| Perfil | Qué vas a ver |
+|---|---|
+| Arena: aliados con marca | Placas completas para rivales y nombres grandes con el color y el icono de clase para tu equipo |
+| Arena: placas en ambos | Barras de vida para ambos equipos, con las de aliados en azul y un poco más pequeñas |
+| Minimalista | Barras finas para rivales y solo el nombre para tu equipo |
+| Campos de batalla | Placas más pequeñas, menos efectos y aliados solo con nombre en campos de batalla |
+| Perfil de Hemswork | Clásico WotLK en 128 × 12 con escala de 0,80 |
+| Moderno WotLK Style | Marco fino, nivel separado y barra de lanzamiento con borde Refined |
 
-1. Descarga **`HemsworkPlates-x.y.z.zip`** de la [última versión publicada](https://github.com/Hemswork/HemsworkPlates/releases/latest).
-2. Descomprímelo en `World of Warcraft/Interface/AddOns/`. La carpeta ya se llama **`HemsworkPlates`**.
-3. Abre el juego y activa **HemsworkPlates** en la lista de AddOns.
-4. Si usas **NamePlateArenaGCDs**, desactívalo: sus funciones ya vienen incluidas.
+Si tu perfil usaba una forma que se eliminó, pasa a **Clásico WotLK**. Si ya usabas el marco fino original, se conserva la forma moderna.
+
+### Herramientas para arenas
+
+- **Placa y Colores** — Ajustá la posición, la escala, la sombra, el rastro de daño y los colores de clase. Podés elegir entre seis formatos de vida y cambiar la opacidad de las placas que no tenés seleccionadas.
+- **Lanzamiento** — Resaltá los hechizos importantes con color, brillo y un icono más grande. Los que no se pueden interrumpir tienen su propio color y el icono en gris.
+- **Iconos y Hechizos** — Mostrá el aura de mayor prioridad, ajustá el temporizador y editá hechizos por ID. El orden inicial es inmunidades, control, silencios, raíces, desarmes, defensivos, ofensivos y otros efectos. Los bloqueos de escuela pueden aparecer como silencios.
+- **Arena y grupo** — Activá números de arena, cruces de sanador y marcas de clase. Podés dejar a tus aliados solo con nombre según la zona y atenuar las imágenes del mago. Si usás Gladius, también podés mostrar la especialización.
+- **Tótems** — Elegí para cada tótem si querés ver el icono, la placa, ambos o ninguno. También podés agrandar los más importantes.
+- **Indicadores opcionales** — Activá flechas para el objetivo y el foco, mirá a quién apunta cada rival y destacá beneficios disipables, enemigos con poca vida o fuera de combate. Podés atenuar placas lejanas y ocultar o atenuar ciertos PNJ.
 
 ### Comandos
 
-| Comando | Descripción |
+| Comando | Para qué sirve |
 |---|---|
-| `/hms` | Abre el panel de opciones (también `/plates`) |
-| `/hms perfil` | Importar / exportar perfiles |
-| `/hms setup` | Vuelve a abrir el asistente |
-| `/hms test` | Muestra un cast, debuff, GCD y cruz de healer de prueba en tu target |
-| `/hms gcd` | Prueba el icono de GCD de arena en tu target |
-| `/hms reset` | Restablece toda la configuración |
-| `/hms restaurar` | Vuelve a la copia de la configuración que se guarda antes de cada actualización |
-| `/hms perf` | Muestra el rendimiento del addon (`/hms perf reset` para reiniciar) |
+| `/hms`, `/plates`, `/hemsworkplates` | Abrí el panel y usá el buscador para ir directo a una opción. |
+| `/hms setup`, `/hms asistente` | Volvé a elegir el perfil y el tamaño. |
+| `/hms perfil`, `/hms export`, `/hms import` | Abrí la ventana para copiar o pegar un perfil en formato `HMS1:`. |
+| `/hms test`, `/hms prueba` | Seleccioná una placa visible para probar los indicadores activos de lanzamiento, perjuicio y sanador durante 8 segundos. También inicia la prueba del GCD. |
+| `/hms gcd` | Probá el icono durante 15 segundos con el GCD de arena activado. |
+| `/hms restaurar`, `/hms restore` | Recuperá la copia guardada al cambiar la versión del addon. La interfaz se recarga. |
+| `/hms reset` | Restablecé los valores de fábrica de inmediato. Exportá primero si querés guardar una copia. |
+| `/hms perf`, `/hms perf reset` | Consultá o reiniciá las estadísticas de rendimiento. |
 
-### Estructura de carpetas
+### Ajustes y actualizaciones
 
-```
-HemsworkPlates/
-├── HemsworkPlates.toc
-├── Core/            código principal de las placas, textos (Locale) y aviso de versión
-├── Modules/         debuffs importantes y extras opcionales
-│   └── GCD/         GCD de arena: tablas de hechizos y buffs
-├── Options/         panel de opciones, asistente y perfiles
-└── Media/           texturas (barras, sombra, flechas, barrido del GCD)
-```
+El addon guarda tus ajustes en `HemsworkPlatesDB`. Cuando cambia el número de versión, crea una copia en `HemsworkPlatesBackup`. Dos descargas de `main` pueden tener el mismo número de versión, así que conviene exportar el perfil antes de actualizar. El aviso del chat compara tu versión con la de otros jugadores del grupo, banda, campo de batalla o hermandad.
+
+### Límites del cliente
+
+El addon asocia cada placa con una unidad por nombre. Podés ver lanzamientos y auras de rivales de arena, compañeros de grupo, objetivo, foco, unidades bajo el cursor y mascotas que el cliente identifique. Dos unidades con el mismo nombre pueden confundirse. Las demás placas siguen mostrando datos básicos como vida, nombre y nivel.
+
+El seguimiento del GCD de arena usa una lista de hechizos en inglés. Por eso, en un cliente en español puede que algunos hechizos no se reconozcan. El addon activa `ShowClassColorInNameplate` y es compatible con auras que usan `WeakAuras.GetUnitNameplate`.
+
+---
+
+[Tests · Pruebas](https://github.com/Hemswork/HemsworkPlates/blob/main/tests/README.md)
