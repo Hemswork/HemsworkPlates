@@ -16,14 +16,15 @@ Classic Blizzard look, pixel-perfect bars, castbars for every arena opponent, im
 
 **Easy to set up**
 - **Setup wizard** the first time you log in (language, profile and size). Run it again with `/hms setup`.
-- **Quick profiles** with one click, each with a full-size preview of an enemy and an ally: Arena with marked allies, Arena with plates on both, Classic Blizzard, Minimalist, Battlegrounds and **Hemswork's own profile**.
+- **Quick profiles** with one click, each with a full-size preview of an enemy and an ally: Arena with marked allies, Arena with plates on both, Classic Blizzard, Minimalist, Battlegrounds, **Hemswork's own profile** and **Modern WotLK Style**. Open `/hms` → Profiles.
 - **Group marker**: party members shown without a bar get their class icon above them and a bigger, class-colored name.
 - **Simple panel**: six sections with the main options, the rarely used ones folded under "More options", and a **search box** that finds any option.
 - **Test on my target** (`/hms test`): shows a cast, a debuff, the GCD and the healer cross on your target to see where everything goes.
 - Also in **Esc → Interface → AddOns → HemsworkPlates**.
 
 **Look**
-- Two styles: **WotLK Classic** (default) and **Old (Blizzard)** with the original golden frame.
+- Choose **WotLK Classic**, **WotLK Classic default**, **Old (Blizzard)** or **Modern WotLK Style**.
+- **Modern WotLK Style** pairs the thin WotLK Classic frame and separate level box with the Refined castbar border. Choose the castbar independently under Plate. The profile also sets scale to 0.85 and size to 121 × 12.
 - **WotLK Classic** bars with rounded sides and a dark border that also wraps the level; border thickness and bar brightness are adjustable.
 - **Centered over the head**: the middle of the bar sits right above the character.
 - **Soft shadow** around the bar, **damage trail** (a light segment that shrinks to the new health) and a **spark** on the castbar.
@@ -131,14 +132,15 @@ Aspecto clásico de Blizzard, barras pixel-perfect, castbar de todos los rivales
 
 **Fácil de configurar**
 - **Asistente** la primera vez que entras (idioma, perfil y tamaño). Se repite con `/hms setup`.
-- **Perfiles rápidos** de un clic, cada uno con una vista previa a tamaño real de un rival y un aliado: Arena con aliados marcados, Arena con placas en ambos, Blizzard clásico, Minimalista, Campos de batalla y **el perfil de Hemswork**.
+- **Perfiles rápidos** de un clic, cada uno con una vista previa a tamaño real de un rival y un aliado: Arena con aliados marcados, Arena con placas en ambos, Blizzard clásico, Minimalista, Campos de batalla, **el perfil de Hemswork** y **Moderno WotLK Style**. Los encontrás en `/hms` → Perfiles.
 - **Marca sobre tu grupo**: tus compañeros que salen sin barra llevan el icono de su clase encima y el nombre más grande con su color.
 - **Panel sencillo**: seis secciones con lo importante, lo que casi nadie toca plegado en "Más opciones" y un **buscador** que encuentra cualquier opción.
 - **Probar en mi target** (`/hms test`): muestra un cast, un debuff, el GCD y la cruz de healer en tu target para ver dónde queda todo.
 - También en **Esc → Interfaz → AddOns → HemsworkPlates**.
 
 **Aspecto**
-- Dos estilos: **Clásico WotLK** (por defecto) y **Antiguo (Blizzard)** con el marco dorado original.
+- Podés escoger entre **Clásico WotLK**, **Por defecto de WotLK Classic**, **Antiguo (Blizzard)** y **Moderno WotLK Style**.
+- **Moderno WotLK Style** trae el borde **WotLK Classic fino**, con el nivel en su propio recuadro y el castbar **WotLK Classic (borde Refined)**. Si solo querés cambiar el castbar, lo podés hacer en **Placa**. Si usás el perfil completo, la barra queda en 121 × 12 con escala de 0,85.
 - Barras **Clásico WotLK** con los lados redondeados y un borde oscuro que también envuelve el nivel; el grosor del borde y el brillo de la barra se pueden ajustar.
 - **Centrada sobre la cabeza**: la mitad de la barra queda justo encima del personaje.
 - **Sombra suave** alrededor de la barra, **rastro de daño** (un trozo claro que se encoge hasta la vida nueva) y **chispa** en el castbar.

@@ -12,7 +12,18 @@ local function T(s) return SP.T and SP.T(s) or s end
 local defaults = {
 	language = "auto", -- "auto" (segun el cliente), "es" o "en"
 	setupDone = false, -- false = sale el asistente al entrar
-	shape = "classic", -- "classic" o "old" (el marco dorado de siempre)
+	shape = "classic", -- classic, modern (redonda), old o modernThin
+	castStyle = "classic",
+	styleTint = { 0.816, 0.675, 0 }, levelX = 0, levelY = 0,
+	enemyScale = 1, enHighlight = false, enHlAlpha = 0.2, enHlColor = { 1, 1, 1 },
+	castHybridTint = { 0.62, 0.62, 0.48 }, castSparkHybrid = false,
+	castSuccess = false, castSuccessHold = 0.75, castSuccessColor = { 0, 1, 0 },
+	castChannelGreen = false, castChannelColor = { 0, 1, 0 },
+	castX = 0, castIconX = 0, castIconScale = 1,
+	castIconTintOn = false, castIconTint = { 1, 1, 1 }, castIconFrame = "auto",
+	castTexture = "Interface\\TargetingFrame\\UI-StatusBar",
+	castBgColor = { 0, 0, 0 }, castBgAlpha = 0.85,
+	debuffFontScale = 1, debuffSwipeAlpha = 0.5, totemBorder = true,
 	width = 120, height = 11, castHeight = 14, castY = 0, castWidth = 0, scale = 1,
 	pixelPerfect = true,
 
@@ -139,6 +150,19 @@ local function DeepCopy(t)
 	local c = {}
 	for k, v in pairs(t) do c[k] = DeepCopy(v) end
 	return c
+end
+
+-- Ojo con "modern". En la 1.4 es la redonda y en los perfiles viejos
+-- también podía ser la fina. El dato de las esquinas nos saca de la duda.
+function SP.NormalizeStyle(c)
+	local thin = c.modernCorners == "mage" or (not c.modernCorners and c.modernMageApplied)
+	if c.shape == "modern" and thin then c.shape = "modernThin" end
+	c.modernCorners, c.modernMageApplied, c.modernOldMargin = nil, nil, nil
+	if c.castStyle ~= "hybrid" and c.castStyle ~= "classic" then
+		c.castStyle = c.shape == "modernThin" and "hybrid" or "classic"
+	end
+	if c.castBgColor == nil and type(c.bgColor) == "table" then c.castBgColor = DeepCopy(c.bgColor) end
+	if c.castBgAlpha == nil then c.castBgAlpha = c.bgAlpha end
 end
 
 local function Merge(dst, src)
@@ -640,27 +664,28 @@ local SHADOW_COORDS = {
 }
 
 -- o = grosor del contorno, s = tamano de la sombra
-local function LayoutShadow(owner, o, s, on)
+local function LayoutShadow(owner, o, s, on, anchor)
 	if not on or s <= 0 then owner.shf:Hide() return end
 	local t = owner.sh
+	local an = anchor or owner
 	for i = 1, 4 do
 		t[i]:ClearAllPoints()
 		t[i]:SetWidth(s)
 		t[i]:SetHeight(s)
 	end
-	t[1]:SetPoint("BOTTOMRIGHT", owner, "TOPLEFT", -o, o)
-	t[2]:SetPoint("BOTTOMLEFT", owner, "TOPRIGHT", o, o)
-	t[3]:SetPoint("TOPRIGHT", owner, "BOTTOMLEFT", -o, -o)
-	t[4]:SetPoint("TOPLEFT", owner, "BOTTOMRIGHT", o, -o)
+	t[1]:SetPoint("BOTTOMRIGHT", an, "TOPLEFT", -o, o)
+	t[2]:SetPoint("BOTTOMLEFT", an, "TOPRIGHT", o, o)
+	t[3]:SetPoint("TOPRIGHT", an, "BOTTOMLEFT", -o, -o)
+	t[4]:SetPoint("TOPLEFT", an, "BOTTOMRIGHT", o, -o)
 	for i = 5, 8 do t[i]:ClearAllPoints() end
-	t[5]:SetPoint("BOTTOMLEFT", owner, "TOPLEFT", -o, o)
-	t[5]:SetPoint("TOPRIGHT", owner, "TOPRIGHT", o, o + s)
-	t[6]:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", -o, -o)
-	t[6]:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", o, -o - s)
-	t[7]:SetPoint("TOPRIGHT", owner, "TOPLEFT", -o, o)
-	t[7]:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", -o - s, -o)
-	t[8]:SetPoint("TOPLEFT", owner, "TOPRIGHT", o, o)
-	t[8]:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", o + s, -o)
+	t[5]:SetPoint("BOTTOMLEFT", an, "TOPLEFT", -o, o)
+	t[5]:SetPoint("TOPRIGHT", an, "TOPRIGHT", o, o + s)
+	t[6]:SetPoint("TOPLEFT", an, "BOTTOMLEFT", -o, -o)
+	t[6]:SetPoint("BOTTOMRIGHT", an, "BOTTOMRIGHT", o, -o - s)
+	t[7]:SetPoint("TOPRIGHT", an, "TOPLEFT", -o, o)
+	t[7]:SetPoint("BOTTOMLEFT", an, "BOTTOMLEFT", -o - s, -o)
+	t[8]:SetPoint("TOPLEFT", an, "TOPRIGHT", o, o)
+	t[8]:SetPoint("BOTTOMRIGHT", an, "BOTTOMRIGHT", o + s, -o)
 	local a = cfg.shadowAlpha or 0.6
 	for i = 1, 8 do t[i]:SetVertexColor(1, 1, 1, a) end
 	owner.shf:Show()
@@ -678,12 +703,12 @@ local function BuildBarParts(owner)
 	owner.border:Hide()
 end
 
-local function StyleBarParts(owner, h, tex)
+local function StyleBarParts(owner, h, tex, hybrid)
 	owner.bgp.f:ClearAllPoints()
 	owner.bgp.f:SetAllPoints(owner)
 	owner.bgp.f:Show()
-	local bg = cfg.bgColor
-	ColorPill(owner.bgp, bg[1], bg[2], bg[3], cfg.bgAlpha or bg[4])
+	local bg = hybrid and cfg.castBgColor or cfg.bgColor
+	ColorPill(owner.bgp, bg[1], bg[2], bg[3], hybrid and cfg.castBgAlpha or cfg.bgAlpha or bg[4])
 
 	owner.fillp.m:SetTexture(tex)
 	owner.fillp.f:ClearAllPoints()
@@ -713,12 +738,12 @@ function SP.CropIcon(tex, w, h)
 	end
 end
 
-function SP.StyleIconBorder(owner, icon, edge, size, px, h)
+function SP.StyleIconBorder(owner, icon, edge, size, px, h, frame)
 	h = h or size
 	local function snap(v) return px and math.floor(v / px + 0.5) * px or v end
 	local one = px and math.max(px, snap(1)) or 1
 	local sv = owner.silver
-	if cfg.iconBorder == "flat" then
+	if (frame or cfg.iconBorder) == "flat" then
 		owner.silverOn = false
 		if sv then sv:Hide() end
 		edge:ClearAllPoints()
@@ -752,6 +777,56 @@ local function PlaceClassicBorder(tex, owner, g, sx, sy, px)
 	tex:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", Snap(-g.x * sx, px), Snap(-g.y * sy, px))
 end
 
+local MEDIA = "Interface\\AddOns\\" .. addonName .. "\\Media\\"
+
+-- Si estirás toda la textura, las puntas quedan achatadas. Acá solo
+-- alargamos el centro. El hueco de la barra mide 32 px de los 128.
+local function CastFrame(cb, mid, tint, ch, px, classic, fx, fy)
+	if cb.hybrid then
+		if not mid.leftCap then
+			mid.leftCap = cb.cl:CreateTexture(nil, "ARTWORK")
+			mid.rightCap = cb.cl:CreateTexture(nil, "ARTWORK")
+		end
+		local l, r = mid.leftCap, mid.rightCap
+		local cap, dx = SnapSize(ch * 40 / 32, px), Snap(ch * 20 / 32, px)
+		for _, part in ipairs({ l, r, mid }) do
+			part:ClearAllPoints()
+			part:SetTexture(MEDIA .. "RefinedCast.tga")
+			part:SetHeight(SnapSize(ch * 72 / 32, px))
+			part:SetVertexColor(tint[1], tint[2], tint[3], 1)
+		end
+		l:SetTexCoord(0, 40/128, 0, 72/128)
+		r:SetTexCoord(88/128, 1, 0, 72/128)
+		l:SetWidth(cap)
+		r:SetWidth(cap)
+		l:SetPoint("LEFT", cb, "LEFT", -dx, 0)
+		r:SetPoint("RIGHT", cb, "RIGHT", dx, 0)
+		mid:SetTexCoord(40/128, 88/128, 0, 72/128)
+		mid:SetWidth(0)
+		mid:SetPoint("LEFT", l, "RIGHT")
+		mid:SetPoint("RIGHT", r, "LEFT")
+	else
+		mid:ClearAllPoints()
+		mid:SetTexture(classic)
+		mid:SetTexCoord(0, 1, 0, 1)
+		mid:SetWidth(SnapSize(197 * fx, px))
+		mid:SetHeight(SnapSize(49 * fy, px))
+		mid:SetPoint("TOP", cb, "TOP", 0, Snap(20 * fy, px))
+		mid:SetVertexColor(tint[1], tint[2], tint[3], 1)
+	end
+end
+
+local function ShowCastFrame(cb, protected)
+	Toggle(cb.border, not protected)
+	Toggle(cb.shield, protected)
+	if cb.border.leftCap then
+		Toggle(cb.border.leftCap, cb.hybrid and not protected)
+		Toggle(cb.border.rightCap, cb.hybrid and not protected)
+		Toggle(cb.shield.leftCap, cb.hybrid and protected)
+		Toggle(cb.shield.rightCap, cb.hybrid and protected)
+	end
+end
+
 --------------------------- ESTILO (usa cfg) -----------------------
 local function Restyle(plate)
 	local sp = plate.sp
@@ -760,8 +835,9 @@ local function Restyle(plate)
 	-- "old" es la placa de siempre con el marco dorado; el castbar y lo demas
 	-- va igual que en "classic"
 	-- perfiles viejos con Cuadrada/Redonda pasan a Clasico
-	if cfg.shape ~= "old" and cfg.shape ~= "classic" and cfg.shape ~= "modern" then cfg.shape = "classic" end
-	local old = cfg.shape == "old"
+	if cfg.shape ~= "old" and cfg.shape ~= "classic" and cfg.shape ~= "modern" and cfg.shape ~= "modernThin" then cfg.shape = "classic" end
+	local thin = cfg.shape == "modernThin"
+	local native = cfg.shape == "old" or thin -- las dos calzan en el marco original
 	-- "modern" = la placa por defecto de WotLK Classic: barra con los lados
 	-- redondeados, borde grueso que tambien envuelve el nivel
 	sp.nameLeft = cfg.shape == "modern"
@@ -771,12 +847,25 @@ local function Restyle(plate)
 	local px = PixelUnit(sp)
 	sp.px = px
 
-	local w, h, ch = SnapSize(cfg.width, px), SnapSize(cfg.height, px), SnapSize(cfg.castHeight, px)
+	-- Si redondeamos el alto, a veces da igual ponerle 12.5 que 13.
+	local w, h = SnapSize(cfg.width, px), thin and cfg.height or SnapSize(cfg.height, px)
+	local ch = SnapSize(cfg.castHeight, px)
 	sp:SetWidth(w)
 	sp:SetHeight(h)
 	sp.fw = w
 	StyleBarParts(sp, h, cfg.texture)
 	sp.trail.m:SetTexture(cfg.texture)
+	if thin and cfg.enHighlight then
+		if not sp.ehl then
+			sp.ehl = sp.fillp.f:CreateTexture(nil, "OVERLAY")
+			sp.ehl:SetAllPoints(sp.fillp.f)
+			sp.ehl:SetBlendMode("ADD")
+		end
+		sp.ehl:SetTexture(cfg.texture)
+		sp.ehl:SetVertexColor(unpack(cfg.enHlColor))
+		sp.ehl:SetAlpha(cfg.enHlAlpha)
+	end
+	if sp.ehl then Toggle(sp.ehl, thin and cfg.enHighlight and plate.kind == "enemy") end
 	sp.trail.f:ClearAllPoints()
 	sp.trail.f:SetPoint("LEFT", sp, "LEFT", 0, 0)
 	sp.trail.f:SetHeight(h)
@@ -812,7 +901,7 @@ local function Restyle(plate)
 	local one = SnapSize(1, px)
 	local oldGap = 0
 	-- lados bien redondeados como la barra de WotLK Classic (radio = 45% de la altura)
-	local round = (not old and sp.nameLeft) and SnapSize(math.max(h * 0.45, 2), px) or nil
+	local round = (not native and sp.nameLeft) and SnapSize(math.max(h * 0.45, 2), px) or nil
 	-- en este estilo el borde es grueso (4px por defecto), como en Classic
 	local ob = round and math.max(math.floor((tonumber(cfg.classicBorder) or 4) + 0.5), 1) * one or one
 	-- el brillo de la barra solo cambia en este estilo; al cambiarlo hay que repintarla
@@ -837,14 +926,14 @@ local function Restyle(plate)
 			if pp.pct and pp.f:IsShown() then SetFill(pp, w, pp.pct) end
 		end
 	end
-	if old then
+	if native then
 		-- marco dorado original (Nameplate-Border 128x32) con las medidas de la placa
 		-- nativa: barra de 102.91x8.99 en x=3.97 y=4, nivel a 9.15 del final.
 		-- Son las mismas que usa RefinedBlizzPlates
 		local sx, sy = w / 102.91, h / 8.99
 		sp.outline.f:Hide()
-		sp.border:SetTexture(HP_BORDER)
-		local bt = cfg.borderTint
+		sp.border:SetTexture(thin and MEDIA .. "WotLKThin.tga" or HP_BORDER)
+		local bt = thin and cfg.styleTint or cfg.borderTint
 		sp.border:SetVertexColor(bt[1], bt[2], bt[3], 1)
 		sp.border:ClearAllPoints()
 		sp.border:SetWidth(SnapSize(128 * sx, px))
@@ -857,7 +946,9 @@ local function Restyle(plate)
 		sp.name:SetJustifyH("CENTER")
 		sp.name:SetWidth(cfg.nameWidth + 6)
 		sp.level:ClearAllPoints()
-		sp.level:SetPoint("CENTER", sp, "RIGHT", Snap(9.15 * sx, px), Snap(0.57 * sy, px))
+		-- En la fina el nivel va un toque más pegado a la barra (9.15 - 0.8).
+		local lx = thin and (8.35 * sx + cfg.levelX) or 9.15 * sx
+		sp.level:SetPoint("CENTER", sp, "RIGHT", Snap(lx, px), Snap(0.57 * sy + (thin and cfg.levelY or 0), px))
 		oldGap = Snap(4 * sy, px) -- el marco dorado baja ~4 por debajo de la barra
 	else
 		-- vida con borde negro de 1px, como en WotLK Classic
@@ -903,37 +994,43 @@ local function Restyle(plate)
 	local cw = w + reach
 	local fx, fy = cw / 150, ch / 10
 	local cy = tonumber(cfg.castY) or 0 -- mover el castbar arriba (+) / abajo (-)
-	cb:SetPoint("TOPLEFT", sp, "BOTTOMLEFT", 0, -Snap(one + 4 + 3 * fy, px) - oldGap + Snap(cy, px))
-	cb:SetPoint("TOPRIGHT", sp, "BOTTOMRIGHT", reach, -Snap(one + 4 + 3 * fy, px) - oldGap + Snap(cy, px))
+	local hybrid = cfg.castStyle == "hybrid"
+	cb.hybrid = hybrid
+	cb.sparkEnabled = (hybrid and cfg.castSparkHybrid) or (not hybrid and cfg.castSpark)
+	local dx = hybrid and Snap(cfg.castX, px) or 0
+	local dy = -Snap(one + 4 + 3 * fy, px) - oldGap + Snap(cy, px)
+	cb:SetPoint("TOPLEFT", sp, "BOTTOMLEFT", dx, dy)
+	cb:SetPoint("TOPRIGHT", sp, "BOTTOMRIGHT", reach + dx, dy)
 	cb.fw = cw
-	StyleBarParts(cb, ch, CAST_FILL)
-
-	for _, t in ipairs({ cb.border, cb.shield }) do
-		t:ClearAllPoints()
-		t:SetWidth(SnapSize(197 * fx, px))
-		t:SetHeight(SnapSize(49 * fy, px))
-		t:SetPoint("TOP", cb, "TOP", 0, Snap(20 * fy, px))
-	end
-	cb.border:SetTexture(CAST_BORDER)
-	cb.shield:SetTexture(CAST_SHIELD)
-	local cbt, cpt = cfg.castBorderTint, cfg.castProtectedBorderTint
-	cb.border:SetVertexColor(cbt[1], cbt[2], cbt[3], 1)
-	cb.shield:SetVertexColor(cpt[1], cpt[2], cpt[3], 1)
-	cb.border:Show()
-	cb.shield:Hide()
+	StyleBarParts(cb, ch, hybrid and cfg.castTexture or CAST_FILL, hybrid)
+	CastFrame(cb, cb.border, hybrid and cfg.castHybridTint or cfg.castBorderTint, ch, px, CAST_BORDER, fx, fy)
+	CastFrame(cb, cb.shield, cfg.castProtectedBorderTint, ch, px, CAST_SHIELD, fx, fy)
+	ShowCastFrame(cb, false)
 
 	cb.spark:SetWidth(SnapSize(32 * fy, px))
 	cb.spark:SetHeight(SnapSize(32 * fy, px))
 
-	local isz = SnapSize(16 * fy, px)
+	local iconScale = hybrid and math.max(0.3, math.min(3, cfg.castIconScale)) or 1
+	local isz = SnapSize(16 * fy * iconScale, px)
 	-- icono pegado al marco con su borde negro
-	cb.icon:SetPoint("RIGHT", cb, "LEFT", -Snap(2.5 * fy, px), 0)
+	local ix = -Snap(2.5 * fy, px)
+	if hybrid then ix = Snap(ix + cfg.castIconX - Snap(18 * ch / 32, px), px) end
+	cb.icon:SetPoint("RIGHT", cb, "LEFT", ix, 0)
 	cb.iconEdge:SetAlpha(1)
 	cb.iconEdge:ClearAllPoints()
 	cb.iconEdge:SetPoint("TOPLEFT", cb.icon, "TOPLEFT", -one, one)
 	cb.iconEdge:SetPoint("BOTTOMRIGHT", cb.icon, "BOTTOMRIGHT", one, -one)
 	cb.iconEdge:SetTexture(0, 0, 0, 1)
-	SP.StyleIconBorder(cb.ico, cb.icon, cb.iconEdge, isz, px)
+	SP.StyleIconBorder(cb.ico, cb.icon, cb.iconEdge, isz, px, nil,
+		hybrid and cfg.castIconFrame == "blizzard" and "blizzard" or nil)
+	if hybrid and cfg.castIconTintOn then
+		local t, c = cfg.castIconTint, cfg.iconBorderTint
+		if cb.ico.silverOn then
+			cb.ico.silver:SetVertexColor(c[1]*t[1], c[2]*t[2], c[3]*t[3], 1)
+		else
+			cb.iconEdge:SetTexture(t[1], t[2], t[3], 1)
+		end
+	end
 
 	cb.text:SetPoint("CENTER", cb, "CENTER", 0, 0)
 	cb.text:SetWidth(cw - 2 * (cfs * 2 + 4))
@@ -954,13 +1051,22 @@ local function Restyle(plate)
 	sp.boss:SetWidth(bz)
 	sp.boss:SetHeight(bz)
 	sp.boss:ClearAllPoints()
-	if sp.nameLeft and not old then sp.boss:SetPoint("CENTER", sp.lvbg, "CENTER", 0, 0)
-	elseif old then sp.boss:SetPoint("CENTER", sp.level, "CENTER", 0, 0)
+	if sp.nameLeft and not native then sp.boss:SetPoint("CENTER", sp.lvbg, "CENTER", 0, 0)
+	elseif native then sp.boss:SetPoint("CENTER", sp.level, "CENTER", 0, 0)
 	else sp.boss:SetPoint("LEFT", sp.level, "LEFT", 0, 0) end
 
 	-- grosor del contorno (lo usan la sombra y lo que va a los lados)
 	local o = one
-	LayoutShadow(sp, o, SnapSize(cfg.shadowSize or 4, px), cfg.shadow and not old and not sp.nameLeft)
+	if thin and cfg.shadow then
+		local sx, sy = w / 102.91, h / 8.99
+		sp.shBox = sp.shBox or CreateFrame("Frame", nil, sp)
+		sp.shBox:ClearAllPoints()
+		sp.shBox:SetPoint("BOTTOMLEFT", sp, "BOTTOMLEFT", Snap(-1.968 * sx, px), Snap(-2 * sy, px))
+		sp.shBox:SetWidth(SnapSize(124 * sx, px))
+		sp.shBox:SetHeight(SnapSize(13 * sy, px))
+	end
+	LayoutShadow(sp, thin and 0 or o, SnapSize(cfg.shadowSize or 4, px),
+		cfg.shadow and (thin or not native) and not sp.nameLeft, thin and sp.shBox)
 
 	-- Icono de totem
 	-- con placa + icono la escala del totem tambien encoge el icono, se compensa
@@ -972,7 +1078,7 @@ local function Restyle(plate)
 	sp.totem:ClearAllPoints()
 	if sp.totemBeside then
 		-- al lado de la placa, a la izquierda y centrado
-		sp.totem:SetPoint("RIGHT", sp, "LEFT", Snap(cfg.totemX - 6 - (old and 4 or 0), px), Snap(cfg.totemY, px))
+		sp.totem:SetPoint("RIGHT", sp, "LEFT", Snap(cfg.totemX - 6 - (native and 4 or 0), px), Snap(cfg.totemY, px))
 	else
 		sp.totem:SetPoint("CENTER", sp, "CENTER", Snap(cfg.totemX, px), Snap(cfg.totemY, px))
 	end
@@ -980,6 +1086,12 @@ local function Restyle(plate)
 	sp.totem.edge:ClearAllPoints()
 	sp.totem.edge:SetPoint("TOPLEFT", sp.totem, "TOPLEFT", -te, te)
 	sp.totem.edge:SetPoint("BOTTOMRIGHT", sp.totem, "BOTTOMRIGHT", te, -te)
+	if not cfg.totemBorder then
+		SP.StyleIconBorder(sp.totem, sp.totem.icon, sp.totem.edge, ts, px, nil, "blizzard")
+		sp.totem.edge:SetVertexColor(0, 0, 0, 1)
+	elseif sp.totem.silver then
+		sp.totem.silver:Hide()
+	end
 
 	-- icono de clase a la izquierda (en el Antiguo, por fuera del marco)
 	local cls = sp.cls
@@ -987,7 +1099,7 @@ local function Restyle(plate)
 	if cfg.classIcon then
 		local cs = SnapSize(cfg.classIconSize, px)
 		-- pegado al borde + la separacion que pongas
-		local cgap = (old and Snap(3.968 * w / 102.91, px) or o) + Snap(cfg.classIconGap or 0, px)
+		local cgap = (native and Snap(3.968 * w / 102.91, px) or o) + Snap(cfg.classIconGap or 0, px)
 		cls:SetWidth(cs)
 		cls:SetHeight(cs)
 		cls:ClearAllPoints()
@@ -1384,7 +1496,7 @@ local function SetPlateUnit(plate, name, unit, clone)
 	if plate.spName ~= name then
 		if plate.spName and plateByName[plate.spName] == plate then plateByName[plate.spName] = nil end
 		plate.spName = name
-		sp.auraDirty, sp.intUntil, sp.castNI = true, nil, nil
+		sp.auraDirty, sp.intUntil, sp.castNI, sp.successEnd = true, nil, nil, nil
 	end
 	if name ~= "" then plateByName[name] = plate end
 	if plate.spUnit ~= unit then
@@ -1421,6 +1533,7 @@ local function UpdateTotemIcon(sp, tid, isTarget, friendly)
 	sp.totem.icon:SetTexture(SP.TotemTexture(tid))
 	local imp = cfg.totemImportant and IMPORTANT_TOTEM[tid]
 	sp.totem:SetScale(imp and (cfg.totemImportantScale or 1.4) or 1)
+	if not cfg.totemBorder then return end
 	if isTarget then sp.totem.edge:SetVertexColor(1, 1, 0.3, 1)
 	elseif imp then sp.totem.edge:SetVertexColor(1, 0.8, 0.1, 1)
 	elseif friendly then sp.totem.edge:SetVertexColor(0.1, 0.9, 0.1, 1)
@@ -1648,7 +1761,8 @@ function UpdatePlate(plate)
 	sp.totemBeside = beside
 
 	-- Escala del target / aliados / placa de totem
-	local mul = (isTarget and cfg.targetScale) or (friendly and cfg.friendlyScale) or 1
+	local enemyScale = cfg.shape == "modernThin" and cfg.enemyScale or 1
+	local mul = (isTarget and cfg.targetScale) or (friendly and cfg.friendlyScale) or enemyScale
 	if tmode == 2 or tmode == 3 then mul = mul * (cfg.totemPlateScale or 1) end
 	if sp.scaleMul ~= mul or besideChanged then
 		sp.scaleMul = mul
@@ -1676,6 +1790,7 @@ function UpdatePlate(plate)
 		sp.mode = mode
 		if mode == "normal" then Restyle(plate) else SP.ApplyMode(sp, mode) end
 	end
+	if sp.ehl then Toggle(sp.ehl, cfg.shape == "modernThin" and cfg.enHighlight and not friendly and mode == "normal") end
 	UpdateHealerIcon(sp, unit, isPlayer, mode, friendly)
 	if mode == "hidden" then return end
 	if mode == "totem" then
@@ -1812,12 +1927,35 @@ function UpdateCast(plate)
 	local sp, unit = plate.sp, plate.spUnit
 	if not sp or sp.mode ~= "normal" then return end
 	local cb = sp.cast
-	if not cfg.showCast then cb:Hide(); sp.casting = false return end
+	if not cfg.showCast then cb:Hide(); sp.casting, sp.successEnd = false, nil return end
 	-- Clon de mago: sin castbar
 	if sp.noCast then
 		if cb:IsShown() then cb:Hide() end
-		sp.casting, sp.intUntil = false, nil
+		sp.casting, sp.intUntil, sp.successEnd = false, nil, nil
 		return
+	end
+
+	-- Dejá el verde un ratito, salvo que ya venga otro cast.
+	if sp.successEnd then
+		local now = GetTime()
+		local spell = unit and UnitCastingInfo(unit)
+		if not cb.hybrid or not cfg.castSuccess or not unit or now >= sp.successEnd
+			or UnitChannelInfo(unit) or (spell and spell ~= cb.lastSpell) then
+			sp.successEnd, sp.castNI = nil, nil
+		elseif not spell then
+			if sp.castNI ~= "ok" then
+				if cb.emph and SP.ExtrasCast then SP.ExtrasCast(sp, cb, nil) end
+				sp.castNI = "ok"
+				local c = cfg.castSuccessColor
+				ColorPill(cb.fillp, c[1], c[2], c[3], 1)
+				SetFill(cb.fillp, cb.fw, 1)
+				cb.spark:Hide()
+				cb.time:Hide()
+				cb.icon:SetDesaturated(false)
+				ShowCastFrame(cb, false)
+			end
+			return
+		end
 	end
 
 	-- cortado: se queda en rojo hasta que pasa el tiempo (y se desvanece
@@ -1887,16 +2025,16 @@ function UpdateCast(plate)
 		SetFill(cb.fillp, cb.fw, pct)
 
 		local ni = (a8 == true) or (a9 == true)
-		if sp.castNI ~= ni then
-			sp.castNI = ni
-			local c = ni and cfg.castNoInterruptColor or cfg.castColor
+		if sp.castNI ~= ni or sp.castChannel ~= channel then
+			sp.castNI, sp.castChannel = ni, channel
+			local c = ni and cfg.castNoInterruptColor
+				or (channel and cb.hybrid and cfg.castChannelGreen and cfg.castChannelColor) or cfg.castColor
 			ColorPill(cb.fillp, c[1], c[2], c[3], 1)
 			-- Escudo original cuando no se puede interrumpir
-			Toggle(cb.border, not ni)
-			Toggle(cb.shield, ni)
+			ShowCastFrame(cb, ni)
 			cb.icon:SetDesaturated(ni)
 		end
-		if cfg.castSpark and pct > 0 and pct < 1 then
+		if cb.sparkEnabled and pct > 0 and pct < 1 then
 			cb.spark:ClearAllPoints()
 			cb.spark:SetPoint("CENTER", cb, "LEFT", cb.fw * pct, 0)
 			cb.spark:Show()
@@ -1943,6 +2081,7 @@ function SP.ShowInterrupt(plate, who)
 	end
 	-- Solo si se estaba viendo un cast (o se acaba de ocultar)
 	if not cb:IsShown() and not (sp.castHidAt and GetTime() - sp.castHidAt < 0.3) then return end
+	sp.successEnd = nil
 	sp.intUntil = GetTime() + cfg.castInterruptHold
 	sp.castNI = "int"
 	local c = cfg.castInterruptColor
@@ -1950,8 +2089,7 @@ function SP.ShowInterrupt(plate, who)
 	cb.spark:Hide()
 	cb.time:Hide()
 	cb.icon:SetDesaturated(false)
-	cb.border:Show()
-	cb.shield:Hide()
+	ShowCastFrame(cb, false)
 	cb.lastSpell = nil
 	cb.text:SetText((who and cfg.showInterrupter) and (INTERRUPTED .. ": " .. who) or INTERRUPTED)
 	cb.text:Show()
@@ -2151,7 +2289,7 @@ local function OnPlateShow(plate)
 	sp.curOff = 0
 	sp.casting = false
 	sp.auraDirty = true
-	sp.intUntil = nil
+	sp.intUntil, sp.successEnd = nil, nil
 	sp.nameStr, sp.lvlStr, sp.cr, sp.castNI = nil, nil, nil, nil
 	sp.noCast, sp.cloneFaded = nil, nil
 	sp:SetAlpha(1)
@@ -2285,8 +2423,7 @@ local function PaintEnemy(sp)
 		local cc = cfg.castColor
 		ColorPill(cb.fillp, cc[1], cc[2], cc[3], 1)
 		SetFill(cb.fillp, cb.fw, 0.55)
-		cb.border:Show()
-		cb.shield:Hide()
+		ShowCastFrame(cb, false)
 		cb.text:SetText(spell)
 		Toggle(cb.text, cfg.showCastText)
 		cb.time:SetText("0.7")
@@ -2300,7 +2437,7 @@ local function PaintEnemy(sp)
 			cb.icon:Hide(); cb.iconEdge:Hide()
 			if cb.ico.silver then cb.ico.silver:Hide() end
 		end
-		if cfg.castSpark then
+		if cb.sparkEnabled then
 			cb.spark:ClearAllPoints()
 			cb.spark:SetPoint("CENTER", cb, "LEFT", cb.fw * 0.55, 0)
 			cb.spark:Show()
@@ -2398,7 +2535,8 @@ function SP.NewPreview(parent, kind, pcfg, scale, simple)
 	local sp = plate.sp
 	sp.mode = "normal"
 	sp.simple = simple
-	sp.scaleMul = plate.kind == "ally" and (plate.pcfg.friendlyScale or 1) or 1
+	local enemyScale = plate.pcfg.shape == "modernThin" and plate.pcfg.enemyScale or 1
+	sp.scaleMul = plate.kind == "ally" and (plate.pcfg.friendlyScale or 1) or enemyScale
 	WithCfg(plate.pcfg, Restyle, plate)
 	SP.PaintPreview(plate)
 	return plate
@@ -2467,7 +2605,7 @@ SP.UNIT_EVENTS = {
 	UNIT_HEALTH = true, UNIT_MAXHEALTH = true, UNIT_LEVEL = true, UNIT_NAME_UPDATE = true,
 	UNIT_FACTION = true, UNIT_FLAGS = true, UNIT_THREAT_LIST_UPDATE = true,
 	UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_FAILED = true,
-	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_DELAYED = true,
+	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_DELAYED = true, UNIT_SPELLCAST_SUCCEEDED = true,
 	UNIT_SPELLCAST_CHANNEL_START = true, UNIT_SPELLCAST_CHANNEL_UPDATE = true,
 	UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_INTERRUPTIBLE = true,
 	UNIT_SPELLCAST_NOT_INTERRUPTIBLE = true, UNIT_AURA = true,
@@ -2503,7 +2641,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
 	end
 	local t0 = clock()
 	local b0 = perf.built
-	OnEvent(self, event, arg1)
+	OnEvent(self, event, arg1, ...)
 	local cost = clock() - t0
 	if cost > perf.evMax then
 		perf.evMax = cost
@@ -2515,7 +2653,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
 	end
 end)
 
-function OnEvent(self, event, arg1)
+function OnEvent(self, event, arg1, arg2)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= addonName then return end
 		HemsworkPlatesDB = HemsworkPlatesDB or {}
@@ -2535,6 +2673,7 @@ function OnEvent(self, event, arg1)
 			}
 			backedUp = true
 		end
+		SP.NormalizeStyle(HemsworkPlatesDB)
 		Merge(HemsworkPlatesDB, defaults)
 		if not fresh and hadSetup == nil then HemsworkPlatesDB.setupDone = true end
 		-- limpiar las opciones del sigilo de la 1.2.0
@@ -2691,6 +2830,16 @@ function OnEvent(self, event, arg1)
 			dirty[plate] = true
 			if event == "UNIT_AURA" then
 				plate.sp.auraDirty = true
+			elseif event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START" then
+				plate.sp.successEnd = nil
+			elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+				local sp = plate.sp
+				local cb = sp.cast
+				-- Que un instantáneo no nos pinte de verde el cast anterior.
+				if cb.hybrid and cfg.castSuccess and sp.casting and not sp.castChannel and not sp.intUntil
+					and cb:IsShown() and cb.lastSpell and cb.lastSpell == arg2 then
+					sp.successEnd = GetTime() + cfg.castSuccessHold
+				end
 			elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
 				SP.ShowInterrupt(plate, RecentInterrupter(plate.spGUID))
 			end

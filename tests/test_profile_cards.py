@@ -19,7 +19,7 @@ L.execute('function FindAll(pred) local o = {} for _, f in ipairs(ALL) do if pre
 cards = list(L.eval('FindAll(function(f) return f.UpdateStatus and f.status end)').values())
 big = [c for c in cards if c._w == 248]
 res = {}
-res['6 tarjetas grandes en Perfiles'] = len(big) == len(list(SP.PRESETS.values()))
+res['Una tarjeta grande por perfil'] = len(big) == len(list(SP.PRESETS.values()))
 xs = sorted(set(round(c._pts[1][2]) for c in big))
 res['2 columnas que caben en la pagina (516)'] = len(xs) == 2 and xs[1] + 248 <= 516 + 1e-6
 fits = True

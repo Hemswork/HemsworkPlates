@@ -425,9 +425,10 @@ local function Rect(f, n, x1, x2, top, bh, L)
 	local t = f.pool[n]
 	if not t then
 		t = f.sw:CreateTexture(nil, "OVERLAY")
-		t:SetTexture(0, 0, 0, 0.5)
 		f.pool[n] = t
 	end
+	local a = SP.cfg.debuffSwipeAlpha
+	if t.swA ~= a then t.swA = a; t:SetTexture(0, 0, 0, a) end
 	if x2 - x1 > 0.05 then
 		t:ClearAllPoints()
 		t:SetPoint("TOPLEFT", f.sw, "TOPLEFT", x1 + L, -top)
@@ -556,7 +557,10 @@ function SP.LayoutDebuff(sp, px, fs)
 	f:SetHeight(h)
 	SP.CropIcon(f.icon, w, h)
 	SP.StyleIconBorder(f, f.icon, f.edge, w, px, h)
-	f.text:SetFont(cfg.font, math.max(6, math.floor(math.min(w, h) * 0.38)), "OUTLINE")
+	local size = math.min(w, h) * 0.38
+	if cfg.debuffFontScale ~= 1 then size = size * cfg.debuffFontScale + 0.5 end
+	f.text:SetFont(cfg.font, math.max(6, math.floor(size)), "OUTLINE")
+	f.lastS = nil
 	f.showTimer = cfg.debuffTimer
 	if cfg.debuffTimer then f.text:Show() else f.text:Hide() end
 	SP.PlaceSideIcon(f, sp, cfg.debuffPos == "left" and "left" or "right", fs, px, nil, cfg.debuffX, cfg.debuffY)

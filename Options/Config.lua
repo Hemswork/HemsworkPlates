@@ -86,7 +86,8 @@ end
 function UpdateDeps()
 	for _, d in ipairs(deps) do SetActive(d[1], d[2]() and true or false) end
 end
-local function IsClassicStyle() return SP.cfg.shape == "classic" or SP.cfg.shape == "old" or SP.cfg.shape == "modern" end
+local function Thin() return SP.cfg.shape == "modernThin" end
+local function Hybrid() return SP.cfg.castStyle == "hybrid" end
 local function On(key) return function() return SP.cfg[key] end end
 
 ------------------------------ WIDGETS -----------------------------
@@ -350,7 +351,7 @@ end
 local function MakeDropdown(parent, y, label, key, getOptions, tip)
 	local r = NewRow(parent, y)
 	r.label:SetText(label)
-	local b = FlatButton(r, 170, 20, "")
+	local b = FlatButton(r, (key == "castStyle" or key == "shape") and 220 or 170, 20, "")
 	b:SetPoint("RIGHT", -8, 0)
 	b.text:ClearAllPoints()
 	b.text:SetPoint("LEFT", 8, 0)
@@ -373,6 +374,7 @@ local function MakeDropdown(parent, y, label, key, getOptions, tip)
 		end
 		ShowList(self, getOptions(), SP.cfg[key], function(o)
 			SP.cfg[key] = o[2]
+			if r.onPick then r.onPick(o[2]) end
 			r:Refresh()
 			Changed()
 		end)
@@ -589,7 +591,8 @@ local function TextureOptions()
 end
 
 local function ShapeOptions()
-	return { { T("Clasico WotLK"), "classic" }, { T("Por defecto de WotLK Classic"), "modern" }, { T("Antiguo (Blizzard)"), "old" } }
+	return { { T("Clasico WotLK"), "classic" }, { T("Por defecto de WotLK Classic"), "modern" }, { T("Antiguo (Blizzard)"), "old" },
+		{ T("Moderno WotLK Style"), "modernThin" } }
 end
 
 local function IconBorderOptions()
@@ -629,7 +632,22 @@ local CLASS_ORDER = { "WARRIOR", "PALADIN", "DEATHKNIGHT", "DRUID", "HUNTER", "M
 local function BuildPlatePage(L)
 	L:Title(T("Placa"))
 	L:Header(T("Estilo y tamano"))
-	L:Dropdown(T("Forma de las barras"), "shape", ShapeOptions)
+	local shape = L:Dropdown(T("Forma de las barras"), "shape", ShapeOptions)
+	local cast = L:Dropdown(T("Estilo del castbar"), "castStyle", function()
+		return { { T("Clasico WotLK"), "classic" }, { T("WotLK Classic (borde Refined)"), "hybrid" } }
+	end)
+	shape.onPick = function(value)
+		if value == "modernThin" then SP.cfg.castStyle = "hybrid"; cast:Refresh() end
+	end
+	-- Como solo quedó la fina, acá basta con el nombre.
+	local corners = NewRow(L.cur, L.y)
+	corners.label:SetText(T("Esquinas de Modern"))
+	local value = corners:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	value:SetPoint("RIGHT", -16, 0)
+	value:SetText(T("WotLK Classic fino"))
+	AddIndex(L, T("Esquinas de Modern"), T("WotLK Classic fino"), L.y, "row")
+	L.y = L.y - ROW_H
+	Dep(corners, Thin)
 	local classic = function() return SP.cfg.shape == "modern" end
 	Dep(L:Slider(T("Grosor del borde (WotLK Classic)"), "classicBorder", 1, 8, 1, nil,
 		"Solo en el estilo Por defecto de WotLK Classic. El borde envuelve la barra y el nivel."), classic)
@@ -637,12 +655,16 @@ local function BuildPlatePage(L)
 		"Solo en el estilo Por defecto de WotLK Classic. Mas bajo = color de clase mas oscuro."), classic)
 	L:Slider(T("Escala"), "scale", 0.5, 2, 0.05, "%.2f")
 	L:Slider(T("Ancho"), "width", 60, 200, 1)
-	L:Slider(T("Alto de barra"), "height", 4, 24, 1)
+	L:Slider(T("Alto de barra"), "height", 4, 24, 0.5, "%.1f")
 	L:Check(T("Centrar sobre la cabeza"), "centerPlate",
 		"La mitad de la barra queda justo encima de la cabeza del personaje. Desactivalo para moverla en horizontal a mano.")
 	L:Slider(T("Mover vertical (Y)"), "offsetY", -100, 100, 1)
 	L:More()
 	L:Dropdown(T("Textura de la barra"), "texture", TextureOptions)
+	Dep(L:Slider(T("Escala de enemigos"), "enemyScale", 0.5, 1.5, 0.05, "%.2f"), Thin)
+	Dep(L:Check(T("Brillo en enemigos"), "enHighlight"), Thin)
+	Dep(L:Slider(T("Intensidad del brillo"), "enHlAlpha", 0, 1, 0.05, "pct"), function() return Thin() and SP.cfg.enHighlight end)
+	Dep(L:Color(T("Color del brillo"), "enHlColor"), function() return Thin() and SP.cfg.enHighlight end)
 	Dep(L:Slider(T("Mover horizontal (X)"), "offsetX", -100, 100, 1), function() return not SP.cfg.centerPlate end)
 	L:Check(T("Pixel perfect (bordes nitidos)"), "pixelPerfect",
 		"Ajusta tamanos y posiciones a pixeles exactos de tu pantalla para que los bordes se vean nitidos.")
@@ -650,6 +672,9 @@ local function BuildPlatePage(L)
 	L:Header(T("Texto"))
 	L:Check(T("Mostrar nombre"), "showName")
 	L:Check(T("Mostrar nivel"), "showLevel")
+	local function level() return Thin() and SP.cfg.showLevel end
+	Dep(L:Slider(T("Mover nivel X"), "levelX", -40, 40, 1), level)
+	Dep(L:Slider(T("Mover nivel Y"), "levelY", -40, 40, 1), level)
 	L:Slider(T("Tamano de texto"), "fontSize", 6, 20, 1)
 	L:Dropdown(T("Fuente"), "font", FontOptions)
 	L:Check(T("Mostrar texto de vida"), "showHealthText")
@@ -704,10 +729,26 @@ local function BuildCastPage(L)
 	Dep(L:Check(T("Icono del hechizo"), "showCastIcon"), cast)
 	Dep(L:Check(T("Nombre del hechizo en el cast"), "showCastText"), cast)
 	Dep(L:Check(T("Tiempo restante del cast"), "showCastTime"), cast)
-	Dep(L:Check(T("Chispa en el cast"), "castSpark", "Linea brillante en el borde del relleno, como en la barra de Blizzard."), cast)
+	Dep(L:Check(T("Chispa en el cast"), "castSpark", "Linea brillante en el borde del relleno, como en la barra de Blizzard."), function() return cast() and not Hybrid() end)
+	Dep(L:Check(T("Chispa en WotLK Classic"), "castSparkHybrid"), function() return cast() and Hybrid() end)
 	Dep(L:Slider(T("Alto cast bar"), "castHeight", 4, 24, 1), cast)
 	Dep(L:Slider(T("Tamano texto del cast"), "castFontSize", 5, 16, 1), cast)
 	L:More()
+	local function refined() return cast() and Hybrid() end
+	local function icon() return refined() and SP.cfg.showCastIcon end
+	Dep(L:Check(T("Resaltar cast completado"), "castSuccess"), refined)
+	Dep(L:Color(T("Color del cast completado"), "castSuccessColor"), function() return refined() and SP.cfg.castSuccess end)
+	Dep(L:Check(T("Resaltar canalizados"), "castChannelGreen"), refined)
+	Dep(L:Color(T("Color del canalizado"), "castChannelColor"), function() return refined() and SP.cfg.castChannelGreen end)
+	Dep(L:Slider(T("Mover cast bar izquierda/derecha"), "castX", -100, 100, 1), refined)
+	Dep(L:Dropdown(T("Textura del cast bar"), "castTexture", TextureOptions), refined)
+	Dep(L:Slider(T("Mover icono del cast X"), "castIconX", -100, 100, 1), icon)
+	Dep(L:Slider(T("Escala del icono del cast"), "castIconScale", 0.3, 3, 0.05, "%.2f"), icon)
+	Dep(L:Dropdown(T("Marco del icono del cast"), "castIconFrame", function()
+		return { { T("Segun el borde de iconos"), "auto" }, { "Blizzard", "blizzard" } }
+	end), icon)
+	Dep(L:Check(T("Usar tinte en el icono del cast"), "castIconTintOn"), icon)
+	Dep(L:Color(T("Tinte del icono del cast"), "castIconTint"), function() return icon() and SP.cfg.castIconTintOn end)
 	Dep(L:Slider(T("Ancho cast bar"), "castWidth", -60, 120, 1, nil, "Ancho extra del castbar (se suma a la derecha). Con 0 queda el ancho original."), cast)
 	Dep(L:Slider(T("Mover cast bar arriba/abajo"), "castY", -40, 40, 1, nil, "Positivo sube el castbar, negativo lo baja. Con 0 queda en su posicion original."), cast)
 
@@ -750,6 +791,8 @@ local function BuildColorsPage(L)
 
 	L:Header(T("Barra y texto"))
 	L:Color(T("Fondo de barra"), "bgColor")
+	Dep(L:Color(T("Fondo del castbar"), "castBgColor"), Hybrid)
+	Dep(L:Slider(T("Oscuridad del fondo del castbar"), "castBgAlpha", 0, 1, 0.01, "pct"), Hybrid)
 	L:Slider(T("Oscuridad del fondo de barra"), "bgAlpha", 0, 1, 0.01, "pct",
 		"Opacidad del interior de las barras (la parte vacia). 100% = fondo totalmente oscuro; baja el valor para verlo mas transparente.")
 	L:Color(T("Color del texto"), "textColor")
@@ -764,8 +807,10 @@ local function BuildColorsPage(L)
 	L:More()
 	Dep(L:Color(T("Tinte de borde"), "borderTint", "Marco dorado de la barra de vida. Solo en el estilo Antiguo (Blizzard)."),
 		function() return SP.cfg.shape == "old" end)
-	Dep(L:Color(T("Tinte de borde del cast"), "castBorderTint", "Marco plateado del castbar. Solo en los estilos Clasico y Antiguo."), IsClassicStyle)
-	Dep(L:Color(T("Tinte de borde (no interrumpible)"), "castProtectedBorderTint", "Marco con escudo del castbar cuando el hechizo no se puede interrumpir. Solo en los estilos Clasico y Antiguo."), IsClassicStyle)
+	Dep(L:Color(T("Tinte de Modern"), "styleTint"), Thin)
+	Dep(L:Color(T("Tinte del borde Refined"), "castHybridTint"), Hybrid)
+	Dep(L:Color(T("Tinte de borde del cast"), "castBorderTint"), function() return not Hybrid() end)
+	L:Color(T("Tinte de borde (no interrumpible)"), "castProtectedBorderTint")
 end
 
 local function BuildArenaPage(L)
@@ -885,6 +930,8 @@ local function BuildIconsPage(L)
 	Dep(L:Slider(T("Ancho del icono"), "debuffWidth", 10, 100, 1), deb)
 	Dep(L:Slider(T("Alto del icono"), "debuffHeight", 10, 100, 1), deb)
 	Dep(L:Check(T("Tiempo restante en el icono"), "debuffTimer"), deb)
+	Dep(L:Slider(T("Tamano del temporizador"), "debuffFontScale", 0.5, 2.5, 0.05, "%.2f"), deb)
+	Dep(L:Slider(T("Oscuridad del circulo"), "debuffSwipeAlpha", 0.1, 1, 0.05, "pct"), deb)
 	L:More()
 	Dep(L:Check(T("Solo en enemigos"), "debuffEnemyOnly"), deb)
 	Dep(L:Check(T("Solo en arena"), "debuffArenaOnly"), deb)
@@ -950,11 +997,12 @@ end
 local function BuildTotemsPage(L)
 	L:Header(T("Totems"))
 	L:Check(T("Totems como icono"), "totemIcons")
+	Dep(L:Check(T("Borde de color en totems"), "totemBorder"), On("totemIcons"))
 	Dep(L:Slider(T("Tamano icono totem"), "totemSize", 12, 48, 1), On("totemIcons"))
 	Dep(L:Check(T("Ocultar totems aliados"), "totemHideFriendly"), On("totemIcons"))
 	Dep(L:Slider(T("Escala de la placa del totem"), "totemPlateScale", 0.5, 2.5, 0.05, "%.2f",
 		"Agranda o achica solo las placas de los totems (modos Placa e Icono + Placa). No afecta a las demas placas."), On("totemIcons"))
-	Dep(L:Slider(T("Mover icono totem X"), "totemX", -80, 80, 1, nil, "Mueve el icono del totem en horizontal."), On("totemIcons"))
+	Dep(L:Slider(T("Mover icono totem X"), "totemX", -300, 300, 1, nil, "Mueve el icono del totem en horizontal."), On("totemIcons"))
 	Dep(L:Slider(T("Mover icono totem Y"), "totemY", -80, 80, 1, nil, "Mueve el icono del totem en vertical."), On("totemIcons"))
 	Dep(L:Check(T("Totems importantes mas grandes"), "totemImportant",
 		"Grounding, Tremor, Earthbind, Mana Tide y Cleansing salen mas grandes y con borde dorado."), On("totemIcons"))
@@ -1404,7 +1452,7 @@ end
 -- Formato propio con tipos (al importar no se ejecuta nada) y luego
 -- base64 para que solo queden letras y numeros
 local PROFILE_PREFIX = "HMS1:"
-local PROFILE_SKIP = { geo = true, dbVersion = true, setupDone = true, activePreset = true } -- datos internos, no ajustes
+local PROFILE_SKIP = { geo = true, dbVersion = true, setupDone = true, activePreset = true, addonVersion = true } -- datos internos, no ajustes
 
 local function Ser(v, out, top)
 	local t = type(v)
@@ -1520,6 +1568,7 @@ function SP.DecodeProfile(text)
 	if type(tbl) ~= "table" or type(tbl.width) ~= "number" then
 		return nil, T("el perfil esta incompleto o danado (copialo entero)")
 	end
+	SP.NormalizeStyle(tbl)
 	return tbl
 end
 
@@ -1629,6 +1678,8 @@ end
 -- y lo que el usuario haya montado a mano (hechizos y totems)
 local HEMSWORK_PROFILE = "HMS1:e3MxOTpmcmllbmRseVBsYXllckNvbG9ye24xO24wO24yO24wO24zO24xO31zNTpuYW1lWG4wO3MxODpjYXN0SW50ZXJydXB0Q29sb3J7bjE7bjE7bjI7bjAuMTtuMztuMC4xO31zMTQ6Y2FzdEV4dHJhV2lkdGhuMDtzOTpjYXN0V2lkdGhuLTE3O3M0OmdjZFluMDtzMTc6Y2xhc3NDb2xvclBsYXllcnN0czExOmNlbnRlclBsYXRldHM4OmFyZW5hSURzdHM0OmZvbnRzMTg6Rm9udHNcRlJJWlFUX18uVFRGczEyOmNsYXNzSWNvbkdhcG4wO3M3Om9mZnNldFluMTM7czEzOmZyaWVuZGx5U2NhbGVuMC45NTtzMTI6YmFybGVzc1dvcmxkbjA7czY6c2hhZG93dHM5Om5hbWVXaWR0aG4xNTA7czE0Omljb25Cb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zMTE6dGFwcGVkQ29sb3J7bjE7bjAuNTtuMjtuMC41O24zO24wLjU7fXM2OmdjZFBvc3M0OmxlZnRzNzp0ZXh0dXJlczM3OkludGVyZmFjZVxBZGRPbnNcR2xhZGR5XEltYWdlc1xTbW9vdGhzMTE6aGVhbGVyRW5lbXl0czY6dG90ZW1YbjA7czg6c2hvd05hbWV0czEyOmhvc3RpbGVDb2xvcntuMTtuMC44NTtuMjtuMC4yO24zO24wLjI7fXM4OnN0YWNraW5nZnMxNTpzaG93SW50ZXJydXB0ZXJ0czg6cGFydHlJRHN0czY6dGZDYXN0dHMxMTpmb250T3V0bGluZXMxMjpUSElDS09VVExJTkVzODpsYW5ndWFnZXM0OmF1dG9zMTA6ZGVidWZmQ2F0c3tzNzpkaXNhcm1zdHMxMDpvZmZlbnNpdmVzdHMyOmNjdHMxMDpkZWZlbnNpdmVzdHM3OnNpbGVuY2V0czU6cm9vdHN0czEwOmltbXVuaXRpZXN0czY6b3RoZXJzdH1zMTM6aGVhbHRoSGlkZU1heGZzMTI6aGVhbGVyRW5lbXlYbjA7czEyOmNhc3RJY29uU2l6ZW4xNDtzMTI6c2hvd0Nhc3RUZXh0ZnMxMjpnY2RIaWRlU3dlZXBmczExOnNoYWRvd0FscGhhbjAuNjtzODpmb250U2l6ZW4yMDtzMTA6Ym9yZGVyU2l6ZW4xLjU7czE3Om1vZE5vblRhcmdldEFscGhhdHM4OnN0YWNrR2FwbjI7czEyOmN1c3RvbVNwZWxsc3t9czQ6Z2NkWG4wO3M5OmJhcmxlc3NCR24wO3M5OmNhc3RDb2xvcntuMTtuMTtuMjtuMC43O24zO24wO31zMTI6ZGVidWZmSGVpZ2h0bjMwO3MxMTpkZWJ1ZmZUaW1lcnRzOTp0b3RlbVNpemVuMjQ7czEwOmJvcmRlclRpbnR7bjE7bjE7bjI7bjE7bjM7bjE7fXMxMTpsZXZlbE9mZnNldG44O3MxMjpib3NzSWNvblNpemVuMTM7czY6dG90ZW1ze24yMDYyO3tzNDppY29uczA6czQ6bW9kZW4xO319czU6Y2FzdFluLTM7czE1OmhlYWxlckVuZW15U2l6ZW4xODtzMjA6YmFybGVzc0V4Y2x1ZGVUYXJnZXR0czc6b2Zmc2V0WG4tNTtzMTE6Ym9yZGVyQ29sb3J7bjE7bjA7bjI7bjA7bjM7bjA7bjQ7bjE7fXMxMjpwaXhlbFBlcmZlY3R0czE0OmRlYnVmZkxvY2tvdXRzdHM3OmRlYnVmZlhuLTI4O3MxMTpjbGFtcFRhcmdldHRzODpzaG93Q2FzdHRzMTg6ZnJpZW5kbHlDbGFzc0NvbG9yZnM1OnNoYXBlczM6b2xkczk6Y2xhc3NJY29udHMxMjpjYXN0Rm9udFNpemVuMTI7czk6ZGVidWZmUG9zczU6cmlnaHRzNzpiZ0FscGhhbjAuODU7czU6c2NhbGVuMC44O3M4OnN0YWNrTWF4bjgwO3MxMDpnY2RSZXZlcnNlZnMxMDppY29uQm9yZGVyczg6YmxpenphcmRzMTU6aGVhbGVyUGFydHlTaXplbjE4O3MxNTpkZWJ1ZmZFbmVteU9ubHl0czEyOmhlYWx0aEZvcm1hdG4xO3MxMTpjbGFzc0NvbG9yc3tzMTE6REVBVEhLTklHSFR7bjE7bjAuNzc7bjI7bjAuMTI7bjM7bjAuMjM7fXM3OldBUlJJT1J7bjE7bjAuNzg7bjI7bjAuNjE7bjM7bjAuNDM7fXM3OlBBTEFESU57bjE7bjAuOTY7bjI7bjAuNTU7bjM7bjAuNzM7fXM0Ok1BR0V7bjE7bjAuNDE7bjI7bjAuODtuMztuMC45NDt9czY6UFJJRVNUe24xO24xO24yO24xO24zO24xO31zNzpXQVJMT0NLe24xO24wLjU4O24yO24wLjUxO24zO24wLjc5O31zNjpIVU5URVJ7bjE7bjAuNjc7bjI7bjAuODM7bjM7bjAuNDU7fXM1OkRSVUlEe24xO24xO24yO24wLjQ5O24zO24wLjA0O31zNTpST0dVRXtuMTtuMTtuMjtuMC45NjtuMztuMC40MTt9czY6U0hBTUFOe24xO24wO24yO24wLjQ0O24zO24wLjg3O319czExOmNsYW1wTWFyZ2lubjM1O3M5OnRleHRDb2xvcntuMTtuMTtuMjtuMTtuMztuMTt9czIzOmNhc3RQcm90ZWN0ZWRCb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zNzpkZWJ1ZmZzdHM4OmdjZEFscGhhbjE7czE0Om5vblRhcmdldEFscGhhbjAuOTk7czE0OmNhc3RCb3JkZXJUaW50e24xO24xO24yO24xO24zO24xO31zNTpuYW1lWW4yO3MxNDpzaG93SGVhbHRoVGV4dGZzMTI6YmFybGVzc0FyZW5hbjA7czEyOmhlYWxlckVuZW15WW4wO3MxMTpoZWFsZXJQYXJ0eXRzMTQ6c3BlbGxPdmVycmlkZXN7fXMxNTpkZWJ1ZmZBcmVuYU9ubHlmczEzOmxldmVsRm9udFNpemVuMTY7czM6Z2NkZnMxMjpoZWFsZXJQYXJ0eVhuMDtzOTpnY2RIZWlnaHRuMTg7czY6aGVpZ2h0bjEyO3M5OmNhc3RTcGFya3RzOTpzaG93TGV2ZWxmczEyOmhlYWxlclBhcnR5WW4wO3MxMjpzaG93Q2FzdFRpbWV0czEzOmZyaWVuZGx5Q29sb3J7bjE7bjAuMjtuMjtuMC44O24zO24wLjM7fXMxMDpkZWJ1ZmZTaXplbjMwO3MxMTp0YXJnZXRTY2FsZW4xLjE7czEwOnRvdGVtSWNvbnN0czE3OnRhcmdldEJvcmRlckNvbG9ye24xO24xO24yO24xO24zO24xO240O24wLjk7fXM3OmJnQ29sb3J7bjE7bjAuMDU7bjI7bjAuMDU7bjM7bjAuMDU7bjQ7bjAuODU7fXMxMTpkZWJ1ZmZXaWR0aG4zMDtzNzpkZWJ1ZmZZbjA7czEyOnNob3dDYXN0SWNvbnRzMjA6Y2FzdE5vSW50ZXJydXB0Q29sb3J7bjE7bjAuNjtuMjtuMC42O24zO24wLjY7fXMxMDpzaGFkb3dTaXplbjQ7czEwOmNhc3RIZWlnaHRuMTI7czg6Z2NkV2lkdGhuMTg7czE3OmNhc3RJbnRlcnJ1cHRIb2xkbjE7czEzOmNsYXNzSWNvblNpemVuMTk7czE2OmhvdmVyQm9yZGVyQ29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7bjQ7bjAuNTt9czc6Z2NkU2l6ZW4yMjtzMTA6YmFybGVzc1B2RW4wO3MxMDpzdGFja1NwZWVkbjEyO3M1OndpZHRobjEyODtzMTI6bmV1dHJhbENvbG9ye24xO24wLjk1O24yO24wLjg1O24zO24wLjI7fXMxNzp0b3RlbUhpZGVGcmllbmRseWZzODpnY2RUaW1lcnRzNjp0b3RlbVluMDtzMTE6aGVhbHRoVHJhaWx0czEwOmFyZW5hSURQb3NzNDpuYW1lczE1OnRvdGVtUGxhdGVTY2FsZW4xO30="
 
+local MODERN_PROFILE = "HMS1:e3MxMjphbGx5TmFtZVNpemVuMTQ7czE5OmZyaWVuZGx5UGxheWVyQ29sb3J7bjE7bjA7bjI7bjA7bjM7bjE7fXM1Om5hbWVYbjA7czE4OmNhc3RJbnRlcnJ1cHRDb2xvcntuMTtuMTtuMjtuMC4xO24zO24wLjE7fXM5OmdjZEhlaWdodG4xODtzNDpnY2RZbjA7czE3OmNsYXNzQ29sb3JQbGF5ZXJzdHMxMTpjZW50ZXJQbGF0ZXRzMTQ6YWxseU1hcmtlclNpemVuMjI7czEwOnNoYWRvd1NpemVuMTtzNDpmb250czE4OkZvbnRzXEZSSVpRVF9fLlRURnMxMjpjbGFzc0ljb25HYXBuMDtzNzpvZmZzZXRZbjIzO3MxMzpmcmllbmRseVNjYWxlbjAuOTU7czEyOmJhcmxlc3NXb3JsZG4wO3M2OnNoYWRvd3RzOTpuYW1lV2lkdGhuMjM1O3MxNDppY29uQm9yZGVyVGludHtuMTtuMTtuMjtuMTtuMztuMTt9czg6Z2NkV2lkdGhuMTg7czY6Z2NkUG9zczQ6bGVmdHMxNTpjYXN0U3VjY2Vzc0hvbGRuMC43NTtzNzp0ZXh0dXJlczI2OkludGVyZmFjZVxCdXR0b25zXFdISVRFOFg4czExOmhlYWxlckVuZW15ZnM2OnRvdGVtWG45OTtzODpzaG93TmFtZXRzMTI6aG9zdGlsZUNvbG9ye24xO24wLjg1O24yO24wLjI7bjM7bjAuMjt9czg6c3RhY2tpbmdmczE1OnNob3dJbnRlcnJ1cHRlcnRzODpwYXJ0eUlEc2ZzOTpjYXN0SWNvblhuODtzNjp0ZkNhc3R0czExOmZvbnRPdXRsaW5lczA6czg6bGFuZ3VhZ2VzMjplc3MxMDpkZWJ1ZmZDYXRze3M3OmRpc2FybXN0czEwOm9mZmVuc2l2ZXN0czI6Y2N0czEwOmRlZmVuc2l2ZXN0czc6c2lsZW5jZXRzNTpyb290c3RzMTA6aW1tdW5pdGllc3RzNjpvdGhlcnN0fXMxMzpoZWFsdGhIaWRlTWF4ZnMxMjpoZWFsZXJFbmVteVluMDtzMTE6aGVhbGVyUGFydHlmczEyOnNob3dDYXN0VGV4dGZzODpnY2RUaW1lcnRzMTE6ZW5IaWdobGlnaHR0czExOnNoYWRvd0FscGhhbjAuMTtzNjpsZXZlbFluLTE7czg6Zm9udFNpemVuMTg7czE3Om1vZE5vblRhcmdldEFscGhhdHM4OnN0YWNrR2FwbjI7czEzOmNhc3RJY29uU2NhbGVuMC44O3MxMjpjdXN0b21TcGVsbHN7bjEyMDUxO3tzMzpjYXRzMTA6aW1tdW5pdGllc3MzOnByaW41MDt9fXM0OmdjZFhuMDtzMjE6aWNvbkJvcmRlclNpbHZlckNvbG9ye24xO24wLjU1Njg2Mjc0NTA5ODA0O24yO24wLjU2ODYyNzQ1MDk4MDM5O24zO24wLjU4ODIzNTI5NDExNzY1O31zOTpiYXJsZXNzQkduMDtzOTplbkhsQWxwaGFuMC4xO3M5OmNhc3RDb2xvcntuMTtuMTtuMjtuMC42ODIzNTI5NDExNzY0NztuMztuMC4xMTc2NDcwNTg4MjM1Mzt9czEyOmRlYnVmZkhlaWdodG40MDtzMTE6ZGVidWZmVGltZXJ0czk6dG90ZW1TaXplbjI0O3MxMDpib3JkZXJUaW50e24xO24wLjIxMTc2NDcwNTg4MjM1O24yO24wLjIwMzkyMTU2ODYyNzQ1O24zO24wLjE3MjU0OTAxOTYwNzg0O31zODpjYXN0RmFkZWZzMTU6Y2FzdExheW91dENsZWFuczc6Y29tcGFjdHMxNzpjYXN0SW50ZXJydXB0VGV4dHRzMTI6Ym9zc0ljb25TaXplbjEzO3MzOmdjZGZzMTY6Y2FzdExheW91dE1vZGVybnM0OndpZGVzNTpjYXN0WW40O3MxNTpoZWFsZXJFbmVteVNpemVuMTg7czIwOmJhcmxlc3NFeGNsdWRlVGFyZ2V0dHMxMDpnY2RSZXZlcnNlZnM5OnRnSGxBbHBoYW4wLjE7czc6b2Zmc2V0WG4tMTQ7czE2OmNhc3RTdWNjZXNzQ29sb3J7bjE7bjA7bjI7bjE7bjM7bjA7fXMxNDpub25UYXJnZXRBbHBoYW4wLjk5O3MxMjpwaXhlbFBlcmZlY3R0czE0OmRlYnVmZkxvY2tvdXRzZnM3OmRlYnVmZlhuLTEzO3MxMTpjbGFtcFRhcmdldHRzMTY6Y2FzdENoYW5uZWxDb2xvcntuMTtuMDtuMjtuMTtuMztuMDt9czg6c2hvd0Nhc3R0czEwOmNhc3RIZWlnaHRuMTM7czE4OmZyaWVuZGx5Q2xhc3NDb2xvcmZzNTpzaGFwZXM2Om1vZGVybnM5OmNsYXNzSWNvbmZzMTI6Y2FzdEZvbnRTaXplbjExO3M5OmRlYnVmZlBvc3M1OnJpZ2h0czEwOnRnR3JhZGllbnRmczU6c2NhbGVuMC44NTtzODpzdGFja01heG44MDtzMTE6dGFyZ2V0U2NhbGVuMS4xO3MxNzptb2Rlcm5NYWdlQXBwbGllZHRzMTM6Y2FzdEljb25GcmFtZXM4OmJsaXp6YXJkczEwOmFyZW5hSURQb3NzNDpuYW1lczEwOmljb25Cb3JkZXJzODpibGl6emFyZHMxMjpoZWFsZXJQYXJ0eVhuMDtzMTE6Y2FzdEJnQ29sb3J7bjE7bjAuMTgwMzkyMTU2ODYyNzU7bjI7bjAuMTgwMzkyMTU2ODYyNzU7bjM7bjAuMTgwMzkyMTU2ODYyNzU7bjQ7bjAuODU7fXMxNTpoZWFsZXJQYXJ0eVNpemVuMTg7czE1OmRlYnVmZkVuZW15T25seWZzNzp0Z0FscGhhbjA7czExOmNhc3RCZ0FscGhhbjAuODtzMTA6bGV2ZWxDb2xvcntuMTtuMC45ODgyMzUyOTQxMTc2NTtuMjtuMTtuMztuMC45MTc2NDcwNTg4MjM1Mzt9czk6c3R5bGVUaW50e24xO24wLjE1Mjk0MTE3NjQ3MDU5O24yO24wLjEzNzI1NDkwMTk2MDc4O24zO24wLjA5NDExNzY0NzA1ODgyNDt9czEyOmhlYWx0aEZvcm1hdG4xO3MxNzpjYXN0SW50ZXJydXB0SG9sZG4xO3MxMjpnY2RIaWRlU3dlZXBmczEzOnN0eWxlQ2FzdFRpbnR7bjE7bjAuODE2O24yO24wLjY3NTtuMztuMDt9czExOmNhc3RTdWNjZXNzdHMxMTpjYXN0VGV4dHVyZXMzNzpJbnRlcmZhY2VcVGFyZ2V0aW5nRnJhbWVcVUktU3RhdHVzQmFyczE2Omljb25Cb3JkZXJTaWx2ZXJuMDtzOTpjYXN0U3R5bGVzNjpoeWJyaWRzMTI6c2hvd0Nhc3RJY29udHMxMTpjbGFtcE1hcmdpbm4zNTtzOTp0ZXh0Q29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7fXMyMzpjYXN0UHJvdGVjdGVkQm9yZGVyVGludHtuMTtuMTtuMjtuMTtuMztuMTt9czc6ZGVidWZmc3RzODpnY2RBbHBoYW4xO3MxMjpsZXZlbENvbG9yT25mczEwOmJhcmxlc3NQdkVuMDtzMTA6ZW5lbXlTY2FsZW4wLjk1O3MxNDpjYXN0Qm9yZGVyVGludHtuMTtuMTtuMjtuMC43ODAzOTIxNTY4NjI3NTtuMztuMC4zMDE5NjA3ODQzMTM3Mzt9czE0OmNhc3RJY29uVGludE9udHMxMzptb2Rlcm5Db3JuZXJzczQ6bWFnZXMxMzpjbGFzc0ljb25TaXplbjE5O3MxMTpjbGFzc0NvbG9yc3tzMTE6REVBVEhLTklHSFR7bjE7bjAuNzc7bjI7bjAuMTI7bjM7bjAuMjM7fXM3OldBUlJJT1J7bjE7bjAuNzg7bjI7bjAuNjE7bjM7bjAuNDM7fXM3OlBBTEFESU57bjE7bjAuOTY7bjI7bjAuNTU7bjM7bjAuNzM7fXM0Ok1BR0V7bjE7bjAuNDE7bjI7bjAuODtuMztuMC45NDt9czY6UFJJRVNUe24xO24xO24yO24xO24zO24xO31zNzpXQVJMT0NLe24xO24wLjU4O24yO24wLjUxO24zO24wLjc5O31zNjpIVU5URVJ7bjE7bjAuNjc7bjI7bjAuODM7bjM7bjAuNDU7fXM1OkRSVUlEe24xO24xO24yO24wLjQ5O24zO24wLjA0O31zNTpST0dVRXtuMTtuMTtuMjtuMC45NjtuMztuMC40MTt9czY6U0hBTUFOe24xO24wO24yO24wLjQ0O24zO24wLjg3O319czE1OnRvdGVtUGxhdGVTY2FsZW4wLjc7czc6ZGVidWZmWW4tMztzMTE6ZGVidWZmV2lkdGhuMzU7czY6dG90ZW1ze244MTcwO3tzNDppY29uczA6czQ6bW9kZW4zO31uODE0Mzt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjgyMjc7e3M0Omljb25zMDpzNDptb2RlbjA7fW4yMDYyO3tzNDppY29uczA6czQ6bW9kZW4wO31uMzczODt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjgxOTA7e3M0Omljb25zMDpzNDptb2RlbjA7fW41NzMwO3tzNDppY29uczA6czQ6bW9kZW4wO31uMzU5OTt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjgwNzE7e3M0Omljb25zMDpzNDptb2RlbjA7fW44MDc1O3tzNDppY29uczA6czQ6bW9kZW4wO31uMzA3MDY7e3M0Omljb25zMDpzNDptb2RlbjA7fW4xNjE5MDt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjEwNTk1O3tzNDppY29uczA6czQ6bW9kZW4wO31uODE4NDt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9bjY0OTU7e3M0Omljb25zMDpzNDptb2RlbjA7fW41Mzk0O3tzNDppY29uczA6czQ6bW9kZW4wO31uODE3Nzt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjg1MTI7e3M0Omljb25zMDpzNDptb2RlbjA7fW41Njc1O3tzNDppY29uczA6czQ6bW9kZW4zO31uMjQ4NDt7czQ6aWNvbnMwOnM0Om1vZGVuMzt9bjgxODE7e3M0Omljb25zMDpzNDptb2RlbjA7fW4xNTM1O3tzNDppY29uczA6czQ6bW9kZW4wO31uMjg5NDt7czQ6aWNvbnMwOnM0Om1vZGVuMDt9fXM2OnRvdGVtWW40NztzMTU6ZGVidWZmRm9udFNjYWxlbjEuMTU7czE0OnNob3dIZWFsdGhUZXh0ZnMxMjpiYXJsZXNzQXJlbmFuMDtzMTA6YWxseU1hcmtlcmZzNzpiZ0FscGhhbjAuODtzMTQ6c3BlbGxPdmVycmlkZXN7bjE3O3tzMzpvZmZ0fW40ODA2Njt7czM6b2ZmdH19czU6bmFtZVluMjtzMTM6ZnJpZW5kbHlDb2xvcntuMTtuMC4xODQzMTM3MjU0OTAyO24yO24xO24zO24wLjM0OTAxOTYwNzg0MzE0O31zOTplbkhsQ29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7fXMxMjpzaG93Q2FzdFRpbWVmczc6dGdDb2xvcntuMTtuMTtuMjtuMTtuMztuMDt9czE3OnRvdGVtSGlkZUZyaWVuZGx5ZnM2OmhlaWdodG4xMjtzOTpzaG93TGV2ZWx0czEzOmxldmVsRm9udFNpemVuMTM7czEwOnN0YWNrU3BlZWRuMTI7czEyOmhlYWxlclBhcnR5WW4wO3MxMTp0Z0hpZ2hsaWdodGZzOTp0Z0hsQ29sb3J7bjE7bjE7bjI7bjE7bjM7bjE7fXM1OmNhc3RYbjE3O3MxMDpkZWJ1ZmZTaXplbjMwO3MxMjpuZXV0cmFsQ29sb3J7bjE7bjAuOTU7bjI7bjAuODU7bjM7bjAuMjt9czEwOnRvdGVtSWNvbnN0czE1OmRlYnVmZkFyZW5hT25seWZzNzpiZ0NvbG9ye24xO24wLjE4MDM5MjE1Njg2Mjc1O24yO24wLjE4MDM5MjE1Njg2Mjc1O24zO24wLjE4MDM5MjE1Njg2Mjc1O240O24wLjg1O31zMTQ6Y2FzdEh5YnJpZFRpbnR7bjE7bjAuOTg0MzEzNzI1NDkwMjtuMjtuMC44MzkyMTU2ODYyNzQ1MTtuMztuMC4yNDMxMzcyNTQ5MDE5Njt9czE3OmNhc3RMYXlvdXRSZWZpbmVkczc6b3V0c2lkZXMxMjpjYXN0SWNvblRpbnR7bjE7bjE7bjI7bjAuNzI5NDExNzY0NzA1ODg7bjM7bjAuMTk2MDc4NDMxMzcyNTU7fXMyMDpjYXN0Tm9JbnRlcnJ1cHRDb2xvcntuMTtuMC42O24yO24wLjY7bjM7bjAuNjt9czg6dGdCb3JkZXJmczExOnRvdGVtQm9yZGVyZnMxNzpzdHlsZUNhc3RQcm90VGludHtuMTtuMC42OTtuMjtuMC43MjI7bjM7bjAuNzUzO31zNjpsZXZlbFhuMDtzMTI6aGVhbGVyRW5lbXlYbjA7czc6Z2NkU2l6ZW4yMjtzODphcmVuYUlEc2ZzMTU6Y2FzdFNwYXJrSHlicmlkdHM1OndpZHRobjEyMTtzOTpjYXN0U3Bhcmt0czEwOnRvdGVtRnJhbWVzODpibGl6emFyZHM5OmNhc3RXaWR0aG4tMjI7czE2OmNhc3RDaGFubmVsR3JlZW50czExOmhlYWx0aFRyYWlsZnMxNTptb2Rlcm5PbGRNYXJnaW50czExOnRhcHBlZENvbG9ye24xO24wLjU7bjI7bjAuNTtuMztuMC41O31zMTY6ZGVidWZmU3dpcGVBbHBoYW4wLjY1O30="
+
 SP.PRESETS = {
 	{ id = "arena_mark", name = "Arena: aliados con marca",
 		desc = "Rivales con placa completa. Tu equipo sin barra: nombre grande con su color y el icono de su clase encima.",
@@ -1652,6 +1703,9 @@ SP.PRESETS = {
 	{ id = "hemswork", name = "Perfil de Hemswork",
 		desc = "La configuracion que usa Hemswork, el autor del addon.",
 		import = HEMSWORK_PROFILE },
+	{ id = "modernThin", name = "Moderno WotLK Style",
+		desc = "WotLK Classic fino con nivel separado y castbar de borde Refined.",
+		import = MODERN_PROFILE },
 }
 
 local function Copy(v)
@@ -1663,9 +1717,11 @@ end
 
 -- un perfil puede usar la textura de otro addon (Gladdy): si no lo tienes, la de Blizzard
 local function FixTexture(c)
-	if type(c.texture) == "string" and string.find(c.texture, "Gladdy", 1, true)
-		and not (IsAddOnLoaded and IsAddOnLoaded("Gladdy")) then
-		c.texture = SP.defaults.texture
+	if IsAddOnLoaded and IsAddOnLoaded("Gladdy") then return end
+	for _, key in ipairs({ "texture", "castTexture" }) do
+		if type(c[key]) == "string" and string.find(c[key], "Gladdy", 1, true) then
+			c[key] = SP.defaults[key]
+		end
 	end
 end
 
@@ -1703,7 +1759,15 @@ function SP.ApplyPreset(id)
 		SP.Reset()
 		for k, v in pairs(preset.set) do cfg[k] = Copy(v) end
 	end
-	for _, k in ipairs(keep) do if saved[k] ~= nil then cfg[k] = saved[k] end end
+	for _, k in ipairs(keep) do
+		-- Si ya tenías un hechizo o un tótem a tu gusto, se respeta.
+		-- Del perfil nuevo agarramos lo que haga falta.
+		if preset.id == "modernThin" and type(saved[k]) == "table" then
+			for id, val in pairs(saved[k]) do cfg[k][id] = val end
+		elseif saved[k] ~= nil then
+			cfg[k] = saved[k]
+		end
+	end
 	FixTexture(cfg)
 	if SP.DebuffsChanged then SP.DebuffsChanged() end
 	Apply()
@@ -2186,7 +2250,8 @@ function SP.ShowWizard()
 	if wizard then wizard.Go(1); wizard:Show() return end
 	local f = CreateFrame("Frame", "HemsworkPlatesWizard", UIParent)
 	f:SetWidth(560)
-	f:SetHeight(470)
+	local rows = math.ceil(#SP.PRESETS / 3)
+	f:SetHeight(154 + rows * (CARD_H + 8))
 	f:SetPoint("CENTER")
 	f:SetFrameStrata("FULLSCREEN_DIALOG")
 	f:SetToplevel(true)
