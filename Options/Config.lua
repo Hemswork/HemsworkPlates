@@ -733,8 +733,8 @@ local function BuildCastPage(L)
 
 	L:Header(T("Interrupciones"))
 	Dep(L:Check(T("Mostrar quién interrumpió el hechizo"), "showInterrupter"), cast)
-	Dep(L:Slider(T("Duración de «Interrumpido» (s)"), "castInterruptHold", 0.3, 3, 0.1, "%.1f",
-		"Cuánto dura la barra en rojo al interrumpir un hechizo."), cast)
+	Dep(L:Slider(T("Duración del aviso (s)"), "castInterruptHold", 0.3, 3, 0.1, "%.1f",
+		"Tiempo en rojo al cancelar un lanzamiento o recibir un corte."), cast)
 	L:More()
 	L:Check(T("Aplicar al objetivo y al foco"), "tfCast",
 		"Aplica los colores de interrupción y de hechizos no interrumpibles a las barras del objetivo y del foco.")
@@ -912,8 +912,10 @@ local function BuildIconsPage(L)
 	Dep(L:Check(T("Solo en arena"), "debuffArenaOnly"), deb)
 	Dep(L:Check(T("Bloqueos por interrupción"), "debuffLockouts",
 		"Zurrar, Azote de escudo y Patada no dejan aura. Se detectan en el registro de combate y se muestran como silencio."), deb)
-	Dep(L:Check(T("Borde con el color del tipo"), "debuffTypeBorder",
+	Dep(L:Check(T("Borde según la categoría"), "debuffTypeBorder",
 		"El borde del icono toma el color de su categoría: CC morado, silencio azul, raíz marrón, inmunidad dorado, defensivo verde, ofensivo rojo."), deb)
+	Dep(L:Check(T("Colores de perjuicio de WoW"), "debuffGameBorder",
+		"Usa el color del juego según el tipo de perjuicio."), function() return deb() and not SP.cfg.debuffTypeBorder end)
 	Dep(L:Slider(T("Mover icono X"), "debuffX", -150, 150, 1, nil, "Positivo a la derecha, negativo a la izquierda."), deb)
 	Dep(L:Slider(T("Mover icono Y"), "debuffY", -100, 100, 1, nil, "Positivo sube, negativo baja."), deb)
 	for i, cat in ipairs(SP.DEBUFF_CATS or {}) do
@@ -1559,6 +1561,7 @@ function SP.ImportProfile(text)
 		if d ~= nil and type(d) == type(v) and not PROFILE_SKIP[k] then cfg[k] = v end
 	end
 	FillDefaults(cfg, defaults)
+	if SP.DebuffsChanged then SP.DebuffsChanged() end
 	return true
 end
 

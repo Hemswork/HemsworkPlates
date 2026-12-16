@@ -381,7 +381,7 @@ end
 local function Best(unit, cfg)
 	if lookupVer ~= SP.debuffVer then RebuildLookup(cfg) end
 	local now = GetTime()
-	local bCi, bPri, bRem, bIcon, bDur, bExp
+	local bCi, bPri, bRem, bIcon, bDur, bExp, bType
 	local guid = UnitGUID(unit)
 	local ta = guid and testAura[guid]
 	if ta then
@@ -399,7 +399,7 @@ local function Best(unit, cfg)
 	for pass = 1, 2 do
 		local get = pass == 1 and UnitDebuff or UnitBuff
 		for i = 1, 40 do
-			local name, _, icon, _, _, dur, exp, _, _, _, id = get(unit, i)
+			local name, _, icon, _, kind, dur, exp, _, _, _, id = get(unit, i)
 			if not name then break end
 			local l = LOOKUP[id]
 			if l and cfg.debuffCats[l[3]] ~= false and exp and exp > now then
@@ -408,11 +408,12 @@ local function Best(unit, cfg)
 					bCi, bPri, bRem, bIcon = ci, pri, rem, icon
 					bDur = (dur and dur > 0) and dur or rem
 					bExp = exp
+					bType = pass == 1 and (kind or "none") or nil
 				end
 			end
 		end
 	end
-	return bIcon, bDur, bExp, bCi
+	return bIcon, bDur, bExp, bCi, bType
 end
 
 ---------------------------- CIRCULO DE COOLDOWN ---------------------------
@@ -567,23 +568,29 @@ function SP.LayoutDebuff(sp, px, fs)
 	f.typeCi = false -- el estilo del borde cambio: que se vuelva a pintar
 end
 
--- mira las auras de la unidad (solo con UNIT_AURA o en el repaso)
--- borde del icono con el color de su categoria (o el normal si no hay)
+-- Si ya tenías el borde por categoría, se respeta el color de tu perfil.
 local CAT_COLOR = {
 	immunities = { 1, 0.82, 0 }, cc = { 0.7, 0.3, 1 }, silence = { 0.3, 0.6, 1 }, roots = { 0.65, 0.45, 0.2 },
 	disarms = { 0.75, 0.75, 0.75 }, defensives = { 0.2, 0.9, 0.3 }, offensives = { 1, 0.25, 0.25 }, others = { 1, 1, 1 },
 }
-local function TypeBorder(f, ci)
-	local c = ci and CAT_COLOR[CAT_ORDER[ci]]
-	if f.typeCi == (c and ci or nil) then return end
-	f.typeCi = c and ci or nil
+
+local function TypeBorder(f, ci, kind)
+	local cfg = SP.cfg
+	local key = cfg.debuffTypeBorder and ci or (cfg.debuffGameBorder and kind or nil)
+	if f.typeCi == key then return end
+	f.typeCi = key
+	local r, g, b
+	if cfg.debuffTypeBorder and ci then
+		r, g, b = unpack(CAT_COLOR[CAT_ORDER[ci]])
+	elseif cfg.debuffGameBorder and kind and DebuffTypeColor then
+		local color = DebuffTypeColor[kind]
+		if color then r, g, b = color.r, color.g, color.b end
+	end
 	if f.silver and f.silverOn then
-		local t = c or SP.cfg.iconBorderTint
-		f.silver:SetVertexColor(t[1], t[2], t[3], 1)
-	elseif c then
-		f.edge:SetTexture(c[1], c[2], c[3], 1)
+		if not r then r, g, b = unpack(cfg.iconBorderTint) end
+		f.silver:SetVertexColor(r, g, b, 1)
 	else
-		f.edge:SetTexture(0, 0, 0, 1)
+		f.edge:SetTexture(r or 0, g or 0, b or 0, 1)
 	end
 end
 
@@ -595,13 +602,13 @@ function SP.UpdateDebuff(sp, unit, friendly)
 		f:Hide()
 		return
 	end
-	local icon, dur, exp, ci = Best(unit, cfg)
+	local icon, dur, exp, ci, kind = Best(unit, cfg)
 	if not icon then f:Hide() return end
 	if f.exp ~= exp or f.dur ~= dur or f.tex ~= icon then
 		f.exp, f.dur, f.tex = exp, dur, icon
 		f.icon:SetTexture(icon)
 		f.lastP, f.lastS = -1, nil
 	end
-	TypeBorder(f, cfg.debuffTypeBorder and ci)
+	TypeBorder(f, ci, kind)
 	f:Show()
 end

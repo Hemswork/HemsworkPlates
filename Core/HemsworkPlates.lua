@@ -81,7 +81,7 @@ local defaults = {
 	totemImportant = false, totemImportantScale = 1.4,
 	npcFilter = false, npcFilterMode = "fade", npcFadeAlpha = 0.3,
 	npcFilterList = SP.npcNames,
-	arenaSpec = false, debuffTypeBorder = false, hideMaxLevel = false,
+	arenaSpec = false, debuffTypeBorder = false, debuffGameBorder = true, hideMaxLevel = false,
 	healthFormat = 1, healthHideMax = true,
 	-- arenaIDPos: "left" a la izquierda de la barra o "name" en vez del nombre
 	arenaIDs = true, partyIDs = true, arenaIDPos = "left",
@@ -102,7 +102,7 @@ local defaults = {
 	iconBorderTint = { 1, 1, 1 },
 	castColor         = { 1, 0.7, 0 },
 	castNoInterruptColor = { 0.6, 0.6, 0.6 },
-	-- cast cortado: se queda en rojo con "Interrupted: fulano"
+	-- El nombre sale solo si el registro de combate confirma el corte.
 	castInterruptColor = { 1, 0.1, 0.1 }, castInterruptHold = 1, showInterrupter = true,
 	tfCast = true, -- lo mismo en los castbars de target y focus
 
@@ -1355,7 +1355,7 @@ local function SetPlateUnit(plate, name, unit, clone)
 	if plate.spGUID ~= guid then
 		if plate.spGUID and guidPlate[plate.spGUID] == plate then guidPlate[plate.spGUID] = nil end
 		plate.spGUID = guid
-		sp.castHidAt, sp.intUntil = nil, nil
+		sp.castHidAt, sp.intUntil, sp.castGUID = nil, nil, nil
 	end
 	if guid then guidPlate[guid] = plate end
 end
@@ -1796,7 +1796,7 @@ function UpdateCast(plate)
 			sp.casting = true -- sigue actualizandose cada frame para el desvanecido
 			return
 		end
-		sp.intUntil, sp.cutSpell, sp.cutStart = nil, nil, nil
+		sp.intUntil, sp.cutSpell, sp.cutStart, sp.cutFailed = nil, nil, nil, nil
 		sp.castNI = nil -- recolorear el siguiente cast
 		cb.lastSpell = nil -- y volver a poner su nombre
 		cb:SetAlpha(1)
@@ -1854,7 +1854,9 @@ function UpdateCast(plate)
 	end
 	if pct then
 		SetFill(cb.fillp, cb.fw, pct)
-		sp.castStart, sp.castHidAt = st, nil
+		if sp.castStart ~= st or cb.lastSpell ~= spell then sp.castDone = nil end
+		sp.castID = not channel and type(a8) == "number" and a8 or nil
+		sp.castStart, sp.castEnd, sp.castGUID, sp.castHidAt = st, et, plate.spGUID, nil
 
 		local ni = (a8 == true) or (a9 == true)
 		if sp.castNI ~= ni or sp.castChannel ~= channel then
@@ -1901,17 +1903,27 @@ function UpdateCast(plate)
 	end
 end
 
--- El registro de combate es el que confirma el corte. Si soltás la tecla
--- o te movés, también puede llegar UNIT_SPELLCAST_INTERRUPTED.
-local function ShowInterrupt(plate, who, spell)
+local function CastResult(failed, who)
+	if failed then return T("Fallido") end
+	local label = INTERRUPTED or T("Interrumpido")
+	return who and cfg.showInterrupter and (label .. ": " .. who) or label
+end
+
+-- Si te movés también llega INTERRUPTED. El SPELL_INTERRUPT a veces
+-- llega un toque después y ahí sí sabemos quién te cortó.
+local function ShowInterrupt(plate, who, spell, failed)
 	local sp = plate.sp
-	if not sp or sp.mode ~= "normal" or not cfg.showCast or sp.noCast or sp.intUntil then return end
+	if not sp or sp.mode ~= "normal" or not cfg.showCast or sp.noCast then return end
+	if sp.castGUID ~= plate.spGUID then return end
 	local cb = sp.cast
-	if spell and cb.lastSpell and cb.lastSpell ~= "" and spell ~= cb.lastSpell then return end
+	local last = sp.intUntil and sp.cutSpell or cb.lastSpell
+	if spell and last and last ~= "" and spell ~= last then return end
+	if sp.intUntil and (failed or not sp.cutFailed or GetTime() - sp.cutAt > 0.3) then return end
 	if not cb:IsShown() and not (sp.castHidAt and GetTime() - sp.castHidAt < 0.3) then return end
-	sp.cutSpell, sp.cutStart = cb.lastSpell, sp.castStart
+	sp.cutSpell, sp.cutStart, sp.cutFailed = last, sp.castStart, failed
 	sp.castHidAt = nil
-	sp.intUntil = GetTime() + cfg.castInterruptHold
+	sp.cutAt = GetTime()
+	sp.intUntil = sp.cutAt + cfg.castInterruptHold
 	sp.castNI = "int"
 	local c = cfg.castInterruptColor
 	ColorPill(cb.fillp, c[1], c[2], c[3], 1)
@@ -1920,7 +1932,7 @@ local function ShowInterrupt(plate, who, spell)
 	cb.icon:SetDesaturated(false)
 	ShowCastFrame(cb, false)
 	cb.lastSpell = nil
-	cb.text:SetText((who and cfg.showInterrupter) and (INTERRUPTED .. ": " .. who) or INTERRUPTED)
+	cb.text:SetText(CastResult(failed, who))
 	cb.text:Show()
 	cb:SetAlpha(1)
 	cb:Show()
@@ -2030,6 +2042,20 @@ end
 -- Target y focus pueden ser el mismo jugador. Cada barra guarda el cast
 -- que estaba mostrando por si el registro llega un toque después del STOP.
 local tfBars = {}
+
+local function SameCast(name, id, spell, castID)
+	return (not spell or spell == "" or name == spell)
+		and (not id or not castID or castID == 0 or id == 0 or id == castID)
+end
+
+local function WasCancelled(event, endMS, done)
+	if done then return false end
+	if event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then return true end
+	-- A veces el servidor solo manda STOP. Dejamos margen para el último tick.
+	return (event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP")
+		and endMS and endMS - GetTime() * 1000 > 150
+end
+
 local function PaintInterrupt(bar, state)
 	if state.value then bar:SetValue(state.value) end
 	local c = cfg.castInterruptColor
@@ -2037,10 +2063,7 @@ local function PaintInterrupt(bar, state)
 	bar.casting, bar.channeling, bar.flash = nil, nil, nil
 	bar.holdTime, bar.fadeOut = state.untilTime, true
 	local text = _G[bar:GetName() .. "Text"]
-	if text then
-		local who = cfg.showInterrupter and state.who
-		text:SetText(who and (INTERRUPTED .. ": " .. who) or INTERRUPTED)
-	end
+	if text then text:SetText(CastResult(state.failed, state.who)) end
 	bar:SetAlpha(1)
 	bar:Show()
 end
@@ -2072,7 +2095,7 @@ function SP.OnCombatLog(_, sub, srcGUID, srcName, _, dstGUID, _, _, spellId, spe
 		if state.guid == dstGUID and UnitGUID(state.unit) == dstGUID
 			and (not state.stopped or now - state.stopped < 0.3)
 			and (not interruptedSpell or state.spell == interruptedSpell) then
-			state.who, state.untilTime = srcName, now + cfg.castInterruptHold
+			state.who, state.untilTime, state.failed = srcName, now + cfg.castInterruptHold, nil
 			PaintInterrupt(bar, state)
 		end
 	end
@@ -2125,7 +2148,7 @@ local function OnPlateShow(plate)
 	sp.curOff = 0
 	sp.casting = false
 	sp.auraDirty = true
-	sp.intUntil, sp.castHidAt = nil, nil
+	sp.intUntil, sp.castHidAt, sp.castGUID, sp.castEnd, sp.castDone = nil, nil, nil, nil, nil
 	sp.nameStr, sp.lvlStr, sp.cr, sp.castNI = nil, nil, nil, nil
 	sp.noCast, sp.cloneFaded = nil, nil
 	sp:SetAlpha(1)
@@ -2401,26 +2424,39 @@ function SP.SetupTargetFocus()
 		end
 	end)
 
-	hooksecurefunc("CastingBarFrame_OnEvent", function(bar, event, unit)
+	hooksecurefunc("CastingBarFrame_OnEvent", function(bar, event, unit, spell, _, castID)
 		local state = tfBars[bar]
 		if not state or not cfg.tfCast then return end
 		local u = state.unit
 		local changed = (u == "target" and event == "PLAYER_TARGET_CHANGED")
 			or (u == "focus" and event == "PLAYER_FOCUS_CHANGED")
 		if unit and unit ~= u and not changed then return end
-		if event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
+		if event == "UNIT_SPELLCAST_SUCCEEDED" then
+			if not state.channel and SameCast(state.spell, state.id, spell, castID) then state.done = true end
+		elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
 			or event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
 			if not state.guid or state.guid ~= UnitGUID(u) then return end
-			state.stopped = GetTime()
-			if state.untilTime and state.untilTime > state.stopped then
+			if not SameCast(state.spell, state.id, spell, castID) then return end
+			state.stopped = state.stopped or GetTime()
+			if not state.untilTime and GetTime() - state.stopped < 0.3
+				and WasCancelled(event, state.endMS, state.done) then
+				state.failed, state.untilTime = true, GetTime() + cfg.castInterruptHold
+			end
+			if state.untilTime and state.untilTime > GetTime() then
 				PaintInterrupt(bar, state)
 			else
 				bar:Hide()
 			end
+		elseif event == "UNIT_SPELLCAST_DELAYED" or event == "UNIT_SPELLCAST_CHANNEL_UPDATE" then
+			local info = state.channel and UnitChannelInfo or UnitCastingInfo
+			if state.guid == UnitGUID(u) then state.endMS = select(6, info(u)) or state.endMS end
 		elseif changed or event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START"
 			or event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
-			local name, _, _, _, _, _, _, _, ni = UnitCastingInfo(u)
-			if not name then name, _, _, _, _, _, _, ni = UnitChannelInfo(u) end
+			local name, _, _, _, _, finish, _, id, ni = UnitCastingInfo(u)
+			state.channel = not name
+			if not name then name, _, _, _, _, finish, _, ni = UnitChannelInfo(u) end
+			state.id = id
+			state.endMS, state.done, state.failed = finish, nil, nil
 			state.spell, state.guid = name, name and UnitGUID(u)
 			state.stopped, state.untilTime, state.who, state.value = nil, nil, nil, nil
 			if name and ni then
@@ -2436,7 +2472,7 @@ SP.UNIT_EVENTS = {
 	UNIT_HEALTH = true, UNIT_MAXHEALTH = true, UNIT_LEVEL = true, UNIT_NAME_UPDATE = true,
 	UNIT_FACTION = true, UNIT_FLAGS = true, UNIT_THREAT_LIST_UPDATE = true,
 	UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_FAILED = true,
-	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_DELAYED = true,
+	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_SPELLCAST_DELAYED = true, UNIT_SPELLCAST_SUCCEEDED = true,
 	UNIT_SPELLCAST_CHANNEL_START = true, UNIT_SPELLCAST_CHANNEL_UPDATE = true,
 	UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_INTERRUPTIBLE = true,
 	UNIT_SPELLCAST_NOT_INTERRUPTIBLE = true, UNIT_AURA = true,
@@ -2472,7 +2508,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
 	end
 	local t0 = clock()
 	local b0 = perf.built
-	OnEvent(self, event, arg1)
+	OnEvent(self, event, arg1, ...)
 	local cost = clock() - t0
 	if cost > perf.evMax then
 		perf.evMax = cost
@@ -2484,7 +2520,7 @@ driver:SetScript("OnEvent", function(self, event, arg1, ...)
 	end
 end)
 
-function OnEvent(self, event, arg1)
+function OnEvent(self, event, arg1, spell, _, castID)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= addonName then return end
 		HemsworkPlatesDB = HemsworkPlatesDB or {}
@@ -2656,10 +2692,32 @@ function OnEvent(self, event, arg1)
 			end
 		end
 	elseif SP.UNIT_EVENTS[event] then
+		if event == "UNIT_SPELLCAST_SUCCEEDED" and cfg.tfCast then
+			local guid = UnitGUID(arg1)
+			for bar, state in pairs(tfBars) do
+				if guid and state.guid == guid and not state.channel and SameCast(state.spell, state.id, spell, castID) then
+					state.done = true
+					if state.failed then
+						state.failed, state.untilTime = nil, nil
+						bar:Hide()
+					end
+				end
+			end
+		end
 		local plate = PlateForUnit(arg1)
 		if plate then
 			dirty[plate] = true
 			if event == "UNIT_AURA" then plate.sp.auraDirty = true end
+			local sp = plate.sp
+			if sp.castGUID and sp.castGUID == UnitGUID(arg1) and not sp.testUntil
+				and SameCast(sp.intUntil and sp.cutSpell or sp.cast.lastSpell, sp.castID, spell, castID) then
+				if event == "UNIT_SPELLCAST_SUCCEEDED" and not sp.castChannel then
+					sp.castDone = true
+					if sp.intUntil and sp.cutFailed then sp.intUntil = GetTime() end
+				elseif WasCancelled(event, sp.castEnd, sp.castDone) then
+					ShowInterrupt(plate, nil, sp.cast.lastSpell, true)
+				end
+			end
 		end
 	elseif SP.GLOBAL_EVENTS[event] then
 		MarkAll()

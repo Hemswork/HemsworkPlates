@@ -8,12 +8,16 @@ HemsworkPlates adds configurable nameplates to **World of Warcraft 3.3.5a (Wrath
 
 ### Install or update
 
-1. Close WoW and open the [latest release](https://github.com/Hemswork/HemsworkPlates/releases/latest). Under **Assets**, download the addon ZIP, e.g. `HemsworkPlates-1.5.0.zip`.
+1. Close WoW and open the [latest release](https://github.com/Hemswork/HemsworkPlates/releases/latest). Under **Assets**, download `HemsworkPlates-1.5.1.zip`.
 2. If you're updating, move the old addon folder outside `AddOns`. Extract the ZIP into `World of Warcraft/Interface/AddOns/`. The folder is already named `HemsworkPlates`.
 3. Check that the file is at `World of Warcraft/Interface/AddOns/HemsworkPlates/HemsworkPlates.toc`. If the path contains two nested HemsworkPlates folders, move the inner one up a level.
 4. Enable **HemsworkPlates** on the character selection screen. If you use **NamePlateArenaGCDs**, disable it to avoid duplicate icons.
 
 The first time you log in, choose a profile and a size. Open **`/hms`** to adjust individual settings. Spanish clients (`esES`, `esMX`) use Spanish. All other clients use English. Importing a profile keeps your client's language.
+
+### Debuff colors
+
+Under **Icons**, turn on **WoW debuff colors** to use the client's border colors. Magic is blue, curses are purple, diseases are brown, poisons are green and other debuffs are red. If your profile uses **Border by category**, turn that off first. The spell icon keeps its original colors either way.
 
 ### Get the Modern WotLK look
 
@@ -29,7 +33,8 @@ The full modern preset uses a **121 × 12** health bar at **0.85** scale and a c
 
 ### What happens when a cast ends?
 
-- **Completed or canceled** — The bar disappears immediately, without a green flash. Moving to cancel a cast does not trigger an interrupt alert.
+- **Completed** — The bar disappears immediately without a green flash.
+- **Canceled by the caster** — The bar briefly shows **Failed** in red. When the client only reports a stop, the addon checks how much cast time was left.
 - **Interrupted by another spell** — A confirmed interrupt in the combat log freezes the bar in red. Under **Castbar**, choose whether to show who interrupted and how long the alert stays visible. You can apply the same behavior to target and focus frames.
 - **Channeling** — The modern preset can show green while the spell is still channeling. Turn off **Castbar → More options → Highlight channels** if you prefer the regular cast color.
 
@@ -88,12 +93,16 @@ HemsworkPlates te permite personalizar las placas de **World of Warcraft 3.3.5a 
 
 ### Instalación y actualización
 
-1. Cerrá WoW y abrí la [última versión publicada](https://github.com/Hemswork/HemsworkPlates/releases/latest). En **Assets**, descargá el ZIP del addon, por ejemplo `HemsworkPlates-1.5.0.zip`.
+1. Cerrá WoW y abrí la [última versión publicada](https://github.com/Hemswork/HemsworkPlates/releases/latest). En **Assets**, descargá `HemsworkPlates-1.5.1.zip`.
 2. Si vas a actualizar, mové la carpeta anterior fuera de `AddOns`. Descomprimí el ZIP en `World of Warcraft/Interface/AddOns/`. La carpeta ya viene con el nombre `HemsworkPlates`.
 3. Revisá que el archivo quede en `World of Warcraft/Interface/AddOns/HemsworkPlates/HemsworkPlates.toc`. Si te quedaron dos carpetas HemsworkPlates una dentro de otra, subí la de adentro un nivel.
 4. Activá **HemsworkPlates** en la pantalla de selección de personaje. Si usás **NamePlateArenaGCDs**, desactivalo para que los iconos no salgan dos veces.
 
 La primera vez que entrés, elegí un perfil y el tamaño de las placas. Después podés ajustar cada opción desde **`/hms`**. El panel se abre en español con los clientes `esES` y `esMX`, y en inglés con los demás. Si importás un perfil, se mantiene el idioma del cliente.
+
+### Colores de los perjuicios
+
+En **Iconos**, activá **Colores de perjuicio de WoW** para usar los bordes del juego. La magia se ve en azul, las maldiciones en morado, las enfermedades en marrón, los venenos en verde y los demás perjuicios en rojo. Si tenés **Borde según la categoría** marcado, desmarcalo primero. El icono del hechizo conserva sus colores originales en ambos casos.
 
 ### Cómo usar Moderno WotLK Style
 
@@ -109,7 +118,8 @@ El perfil moderno trae la barra de vida en **121 × 12**, la escala en **0,85** 
 
 ### ¿Qué pasa cuando termina un lanzamiento?
 
-- **Si el hechizo sale o se cancela**, la barra desaparece de una, sin destello verde. Si alguien se mueve para cancelar el lanzamiento, tampoco sale el aviso de interrupción.
+- **Si el hechizo sale**, la barra desaparece de una, sin destello verde.
+- **Si quien castea lo cancela**, la barra muestra **Fallido** en rojo por un momento. Cuando el cliente solo avisa que el lanzamiento paró, el addon revisa cuánto tiempo faltaba.
 - **Si otro hechizo lo corta**, la barra se queda en rojo cuando el registro de combate confirma la interrupción. En **Lanzamiento** podés elegir si se muestra quién lo cortó y cuánto dura el aviso. También podés aplicarlo a los marcos del objetivo y del foco.
 - **Si el hechizo es canalizado**, el perfil moderno puede mostrar la barra verde mientras sigue activo. Si preferís el color normal, desactivá **Lanzamiento → Más opciones → Resaltar canalizados**.
 

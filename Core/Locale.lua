@@ -155,7 +155,9 @@ local EN = {
 	["Escala de aliados"] = "Friendly scale",
 	["Mantener objetivo en pantalla"] = "Keep target on screen",
 	["Margen superior"] = "Top margin",
-	["Duración de «Interrumpido» (s)"] = "'Interrupted' duration (s)",
+	["Fallido"] = "Failed",
+	["Interrumpido"] = "Interrupted",
+	["Duración del aviso (s)"] = "Alert duration (s)",
 	["Mostrar quién interrumpió el hechizo"] = "Show who interrupted",
 	["Aplicar al objetivo y al foco"] = "Castbar style on target and focus",
 	["Porcentaje (85%)"] = "Percent (85%)",
@@ -277,7 +279,7 @@ local EN = {
 		"Opacity of plates that are not your target (only while you have a target).",
 	["Separa las placas que se solapan. El juego ya las separa por su cuenta; actívalo solo si lo prefieres."] =
 		"Pushes overlapping plates apart. The game already spreads them; enable it only if you prefer it.",
-	["Cuánto dura la barra en rojo al interrumpir un hechizo."] = "How long the bar stays frozen in red when a cast is interrupted.",
+	["Tiempo en rojo al cancelar un lanzamiento o recibir un corte."] = "How long to show a canceled or interrupted cast in red.",
 	["Aplica los colores de interrupción y de hechizos no interrumpibles a las barras del objetivo y del foco."] =
 		"Applies the red 'Interrupted' and uninterruptible colors to the target and focus frame castbars.",
 	["Ruta de un archivo .ttf, por ejemplo Interface\\AddOns\\MiFuente\\fuente.ttf"] =
@@ -446,7 +448,9 @@ local EN = {
 	["Hechizos (nombres o IDs, con comas)"] = "Spells (names or IDs, comma separated)",
 	["En blanco se usa la lista predeterminada de hechizos, como Polimorfia, Miedo y Ciclón. Pulsá Intro para guardar."] =
 		"Empty = the default list: Polymorph, Fear, Cyclone, Seduction, Mind Control, Holy Light, Greater Heal, Chain Heal, Chaos Bolt... Press Enter to save.",
-	["Borde con el color del tipo"] = "Border colored by type",
+	["Borde según la categoría"] = "Border by category",
+	["Colores de perjuicio de WoW"] = "WoW debuff colors",
+	["Usa el color del juego según el tipo de perjuicio."] = "Use the game's color for each debuff type.",
 	["El borde del icono toma el color de su categoría: CC morado, silencio azul, raíz marrón, inmunidad dorado, defensivo verde, ofensivo rojo."] =
 		"The icon border takes its category color: CC purple, silence blue, root brown, immunity gold, defensive green, offensive red.",
 	["Beneficios para purgar"] = "Buffs to purge",
