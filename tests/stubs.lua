@@ -1,1 +1,0 @@
-function IsAddOnLoaded() end

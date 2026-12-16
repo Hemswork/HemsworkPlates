@@ -159,7 +159,3 @@ El addon guarda tus ajustes en `HemsworkPlatesDB`. Cuando cambia el número de v
 El addon asocia cada placa con una unidad por nombre. Podés ver lanzamientos y auras de rivales de arena, compañeros de grupo, objetivo, foco, unidades bajo el cursor y mascotas que el cliente identifique. Dos unidades con el mismo nombre pueden confundirse. Las demás placas siguen mostrando datos básicos como vida, nombre y nivel.
 
 El seguimiento del GCD de arena usa una lista de hechizos en inglés. Por eso, en un cliente en español puede que algunos hechizos no se reconozcan. El addon activa `ShowClassColorInNameplate` y es compatible con auras que usan `WeakAuras.GetUnitNameplate`.
-
----
-
-[Tests · Pruebas](https://github.com/Hemswork/HemsworkPlates/blob/main/tests/README.md)
